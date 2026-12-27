@@ -58,6 +58,7 @@ export const api = {
     read<Segment[]>(`/datasets/${id}/segments`, json('POST', body)),
   splitSegments: (id: number, body: { column: string; filters: Filters; measure: Measure }) =>
     read<Segment[]>(`/datasets/${id}/segments/split`, json('POST', body)),
+  renameSegment: (id: number, name: string) => request(`/segments/${id}`, json('PUT', { name })),
   removeSegment: (id: number) => request(`/segments/${id}`, { method: 'DELETE' }),
   clearSegments: (id: number) => request(`/datasets/${id}/segments`, { method: 'DELETE' }),
 }

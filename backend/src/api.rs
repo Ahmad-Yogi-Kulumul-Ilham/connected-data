@@ -35,7 +35,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/datasets/{id}/xlsx", post(xlsx))
         .route("/api/datasets/{id}/segments", get(segments).post(add_segment).delete(clear_segments))
         .route("/api/datasets/{id}/segments/split", post(split))
-        .route("/api/segments/{id}", delete(remove_segment))
+        .route("/api/segments/{id}", put(rename_segment).delete(remove_segment))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD))
         .with_state(store)
 }
@@ -222,6 +222,22 @@ async fn split(
 
 async fn clear_segments(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {
     store.clear_segments(id).await.map(|()| StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+struct NameInput {
+    name: String,
+}
+
+async fn rename_segment(
+    State(store): State<Store>,
+    Path(id): Path<u64>,
+    Json(input): Json<NameInput>,
+) -> Result<StatusCode> {
+    if input.name.trim().is_empty() {
+        return Err(AppError::Invalid("Nama segmen tidak boleh kosong.".into()));
+    }
+    store.rename_segment(id, &input.name).await.map(|()| StatusCode::NO_CONTENT)
 }
 
 async fn remove_segment(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {

@@ -153,6 +153,28 @@ async fn segmen_dipakai_bersama_file_berkolom_sama(pool: MySqlPool) {
 
 #[sqlx::test]
 #[ignore = "butuh MySQL"]
+async fn ganti_nama_segmen(pool: MySqlPool) {
+    let app = App::new(pool);
+    let id = app.dataset().await;
+    let filters = json!({ "Kota": { "kind": "in", "values": ["Medan"] } });
+    let segments = format!("/api/datasets/{id}/segments");
+    let made = app.post(&segments, json!({ "name": "Lama", "filters": filters })).await.ok();
+    let path = format!("/api/segments/{}", made[0]["id"]);
+
+    // Nama yang sama tetap dianggap berhasil.
+    for name in ["  Sumatra Utara ", "Sumatra Utara"] {
+        app.call("PUT", &path, json!({ "name": name })).await.ok();
+    }
+    let renamed = app.get(&segments).await.ok();
+    assert_eq!((&renamed[0]["name"], &renamed[0]["filters"]), (&json!("Sumatra Utara"), &filters));
+
+    assert_eq!(app.call("PUT", &path, json!({ "name": " " })).await.status, StatusCode::BAD_REQUEST);
+    let missing = app.call("PUT", "/api/segments/999999", json!({ "name": "X" })).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
+#[ignore = "butuh MySQL"]
 async fn tipe_kolom_tersimpan(pool: MySqlPool) {
     let app = App::new(pool.clone());
     let id = app.dataset().await;

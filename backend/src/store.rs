@@ -219,6 +219,15 @@ impl Store {
         Ok(())
     }
 
+    pub async fn rename_segment(&self, id: u64, name: &str) -> Result<()> {
+        let renamed = sqlx::query("UPDATE segments SET name = ? WHERE id = ?")
+            .bind(clip(name))
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        if renamed.rows_affected() == 0 { Err(AppError::NotFound) } else { Ok(()) }
+    }
+
     pub async fn remove_segment(&self, id: u64) -> Result<()> {
         sqlx::query("DELETE FROM segments WHERE id = ?").bind(id).execute(&self.pool).await?;
         Ok(())

@@ -95,8 +95,8 @@ Saring per tanggal, produk, lokasi, angka, atau kolom lain. Graf, ringkasan, dan
 
 ### Segmen dan perbandingannya
 
-Simpan kombinasi filter sebagai segmen, atau buat otomatis satu segmen untuk tiap nilai di sebuah kolom. Segmen berlaku
-untuk semua file dengan nama kolom yang sama.
+Simpan kombinasi filter sebagai segmen, atau buat otomatis satu segmen untuk tiap nilai di sebuah kolom. Segmen
+bisa diganti namanya, dan berlaku untuk semua file dengan nama kolom yang sama.
 
 ![Tabel perbandingan segmen per wilayah](docs/gambar/bandingkan-segmen.png)
 
