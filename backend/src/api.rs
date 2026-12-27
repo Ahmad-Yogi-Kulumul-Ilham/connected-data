@@ -6,6 +6,7 @@ use crate::error::{AppError, Result};
 use crate::export;
 use crate::filter::{Filters, filters_fit};
 use crate::graph::basis_candidates;
+use crate::merge::{Part, merge};
 use crate::parse::{Sheet, parse_file};
 use crate::sample::sample_table;
 use crate::store::{Segment, SheetInfo, Store, Upload};
@@ -23,6 +24,7 @@ pub fn router(store: Store) -> Router {
     Router::new()
         .route("/api/uploads", get(list_uploads).post(upload))
         .route("/api/uploads/sample", post(upload_sample))
+        .route("/api/uploads/merge", post(merge_uploads))
         .route("/api/uploads/{id}", delete(remove_upload))
         .route("/api/datasets/{id}", get(dataset))
         .route("/api/datasets/{id}/columns/{index}", put(set_column_type))
@@ -74,8 +76,36 @@ async fn upload(State(store): State<Store>, mut form: Multipart) -> Result<Json<
 }
 
 async fn upload_sample(State(store): State<Store>) -> Result<Json<Upload>> {
-    let sheet = Sheet { name: "Penjualan".into(), table: sample_table() };
-    store.add_upload("Data contoh (karangan)", &[sheet]).await.map(Json)
+    store.add_upload("Data contoh (karangan)", &[Sheet::new("Penjualan", sample_table())]).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct MergeInput {
+    name: String,
+    datasets: Vec<u64>,
+}
+
+const MAX_MERGED: usize = 60;
+
+async fn merge_uploads(State(store): State<Store>, Json(input): Json<MergeInput>) -> Result<Json<Upload>> {
+    if input.name.trim().is_empty() {
+        return Err(AppError::Invalid("Beri nama untuk hasil gabungannya.".into()));
+    }
+    if input.datasets.len() > MAX_MERGED {
+        return Err(AppError::Invalid(format!("Maksimal {MAX_MERGED} file sekali gabung.")));
+    }
+    let uploads = store.uploads().await?;
+    let mut parts = Vec::new();
+    for id in input.datasets {
+        let found = uploads.iter().find_map(|u| u.sheets.iter().find(|s| s.id == id).map(|s| (u, s)));
+        let (upload, sheet) = found.ok_or(AppError::NotFound)?;
+        let file = upload.file_name.rsplit_once('.').map_or(upload.file_name.as_str(), |(name, _)| name);
+        let label = if upload.sheets.len() > 1 { format!("{file} - {}", sheet.name) } else { file.to_owned() };
+        let (table, overrides) = store.table(id).await?;
+        parts.push(Part { label, table, overrides });
+    }
+    let sheet = heavy(move || merge(&parts).map_err(AppError::Invalid)).await?;
+    store.add_upload(&input.name, &[sheet]).await.map(Json)
 }
 
 async fn remove_upload(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {
