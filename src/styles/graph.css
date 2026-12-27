@@ -1,0 +1,225 @@
+.graph-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--grid);
+  background: var(--surface);
+}
+
+.graph-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 230px minmax(0, 1fr) 310px;
+  min-height: 0;
+}
+
+.node-list,
+.detail {
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--surface);
+}
+
+.node-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-right: 1px solid var(--grid);
+}
+
+.node-list .option[aria-pressed='true'] {
+  background: var(--accent-wash);
+  font-weight: 600;
+}
+
+.graph-stage {
+  position: relative;
+  min-height: 420px;
+}
+
+.canvas,
+.canvas > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas > svg {
+  touch-action: none;
+}
+
+.canvas-hit,
+.node-hit {
+  fill: transparent;
+}
+
+.canvas-hit {
+  cursor: grab;
+}
+
+.canvas-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.canvas-note {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  width: max-content;
+  max-width: min(420px, 90%);
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: center;
+  translate: -50% 0;
+}
+
+.edge {
+  stroke: var(--axis);
+}
+
+.edge.on {
+  stroke: var(--ink-2);
+}
+
+.node {
+  outline: none;
+  cursor: pointer;
+}
+
+.node-mark {
+  stroke: var(--page);
+  stroke-width: 2;
+}
+
+.node:focus-visible .node-mark,
+.node.selected .node-mark {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.node-label {
+  fill: var(--ink);
+  stroke: var(--page);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.legend {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.legend-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-ramp {
+  width: 72px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(in oklab to right, var(--seq-low), var(--seq-high));
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-left: 1px solid var(--grid);
+}
+
+.detail h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.detail h3 {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.figure {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.near {
+  display: grid;
+  gap: 8px;
+}
+
+.near li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+}
+
+.near p {
+  grid-column: 1 / -1;
+}
+
+.near .count {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 901px) {
+  .workspace:has(.graph-view) {
+    height: 100vh;
+  }
+}
+
+@media (max-width: 900px) {
+  .graph-body {
+    grid-template-columns: 1fr;
+  }
+
+  .graph-stage {
+    order: -1;
+    height: 65vh;
+  }
+
+  .node-list {
+    max-height: 240px;
+    border-right: 0;
+    border-top: 1px solid var(--grid);
+  }
+
+  .detail {
+    order: -1;
+    border-left: 0;
+    border-top: 1px solid var(--grid);
+  }
+}
