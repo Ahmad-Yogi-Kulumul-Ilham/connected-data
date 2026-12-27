@@ -13,6 +13,7 @@ mod measure;
 mod merge;
 mod numbers;
 mod parse;
+mod period;
 mod sample;
 mod store;
 
