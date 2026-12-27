@@ -1,0 +1,35 @@
+.columns {
+  width: min(600px, calc(100vw - 24px));
+  max-height: 85vh;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.columns::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.columns h2 {
+  font-size: 18px;
+}
+
+.columns ul {
+  margin: 14px 0;
+}
+
+.columns li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--grid);
+}
+
+.invalid {
+  color: var(--danger);
+  font-weight: 500;
+}
