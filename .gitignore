@@ -9,3 +9,8 @@ dist
 *.csv
 *.xls
 *.xlsx
+!backend/tests/*
+
+# Rust dan rahasia
+target
+.env
