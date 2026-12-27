@@ -1,5 +1,7 @@
 mod analysis;
 mod api;
+#[cfg(test)]
+mod api_tests;
 mod cell;
 mod dataset;
 mod dates;
