@@ -1,0 +1,41 @@
+.upload {
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.upload h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.upload-lead {
+  max-width: 52ch;
+  margin: 6px auto 0;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--axis);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.dropzone.over {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.upload-error {
+  color: var(--danger);
+}
