@@ -1,4 +1,5 @@
 mod cell;
+mod dataset;
 mod dates;
 mod error;
 mod numbers;
