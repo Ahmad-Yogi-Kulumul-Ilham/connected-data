@@ -81,6 +81,12 @@ kolom sekaligus.
 
 ![Graf yang menghubungkan produk dengan kota](docs/gambar/graf-hubungan.png)
 
+### Ekspor gambar
+
+Unduh graf yang sedang terlihat sebagai PNG, lengkap dengan judul, filter yang aktif, dan keterangan warnanya.
+
+![Hasil ekspor graf kemiripan produk](docs/gambar/ekspor-png.png)
+
 ### Filter
 
 Saring per tanggal, produk, lokasi, angka, atau kolom lain. Graf, ringkasan, dan tabel ikut berubah.
