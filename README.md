@@ -44,6 +44,13 @@ Buka alamat yang muncul di terminal. Belum punya file? Klik **Coba data contoh**
 
 ## Fitur
 
+### Upload Excel dan CSV
+
+Bisa `.xlsx`, `.xls`, dan `.csv` sampai 50 MB. Judul laporan di atas header dilewati, dan sheet bisa dipilih.
+File tersimpan di MySQL, jadi bisa dibuka lagi kapan saja.
+
+![Halaman awal dengan tombol pilih file dan daftar file tersimpan](docs/gambar/halaman-awal.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
