@@ -88,6 +88,14 @@ kolom sekaligus.
 
 ![Graf yang menghubungkan produk dengan kota](docs/gambar/graf-hubungan.png)
 
+### Peta
+
+Kota, kabupaten, provinsi, dan negara langsung dikenali dari namanya, termasuk `Kab. Malang`, `Jogja`, dan `Jabar`.
+Untuk toko atau cabang, tambahkan kolom `Latitude` dan `Longitude`. Petanya ada di dalam aplikasi, jadi nama lokasi
+tidak dikirim ke layanan lain.
+
+![Peta penjualan per kota dengan Medan terpilih](docs/gambar/peta.png)
+
 ### Ekspor gambar
 
 Unduh graf yang sedang terlihat sebagai PNG, lengkap dengan judul, filter yang aktif, dan keterangan warnanya.
@@ -154,3 +162,9 @@ DATABASE_URL=mysql://root:PASSWORD@127.0.0.1:3306/tes cargo test -- --include-ig
 ```
 
 Semua tes juga jalan otomatis di GitHub untuk setiap pull request.
+
+## Sumber data peta
+
+Koordinat tempat dari [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+diringkas oleh `frontend/scripts/tempat.mjs`. Garis negara dari [Natural Earth](https://www.naturalearthdata.com) (domain
+publik) lewat [world-atlas](https://github.com/topojson/world-atlas).

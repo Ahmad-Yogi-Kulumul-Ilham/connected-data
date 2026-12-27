@@ -66,6 +66,10 @@ static LOCATION: LazyLock<Regex> = LazyLock::new(|| {
         .expect("regex valid")
 });
 
+pub fn is_location(column: &Column) -> bool {
+    LOCATION.is_match(&column.name)
+}
+
 fn is_blank(cell: &Cell) -> bool {
     match cell {
         Cell::Empty => true,
@@ -187,7 +191,7 @@ impl Dataset {
     pub fn dimensions(&self) -> Vec<&Column> {
         let rank = |c: &Column| match () {
             _ if PRODUCT.is_match(&c.name) => 0,
-            _ if LOCATION.is_match(&c.name) => 1,
+            _ if is_location(c) => 1,
             _ => 2,
         };
         let mut found: Vec<&Column> =

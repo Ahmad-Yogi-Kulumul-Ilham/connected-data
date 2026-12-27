@@ -10,6 +10,7 @@ dist
 *.xls
 *.xlsx
 !backend/tests/*
+!backend/data/tempat.csv
 
 # Rust dan rahasia
 target

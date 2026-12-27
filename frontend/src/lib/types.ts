@@ -112,6 +112,23 @@ export interface Compared {
   top: Ranked[]
 }
 
+export interface Place {
+  name: string
+  rows: number
+  amount: number
+  /** Lintang dan bujur; kosong kalau tidak dikenali. */
+  at: [number, number] | null
+}
+
+export type LocatedPlace = Place & { at: [number, number] }
+
+export interface Places {
+  column: string
+  places: Place[]
+  /** Jumlah lokasi sebelum dipotong. */
+  total: number
+}
+
 export interface PeriodTotal {
   rows: number
   amount: number

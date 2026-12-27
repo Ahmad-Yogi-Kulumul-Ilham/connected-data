@@ -11,15 +11,17 @@ import ColumnSettings from './ColumnSettings.vue'
 import CompareView from './CompareView.vue'
 import FilterBar from './FilterBar.vue'
 import GraphView from './GraphView.vue'
+import MapView from './MapView.vue'
 import PeriodView from './PeriodView.vue'
 import SegmentBar from './SegmentBar.vue'
 import TableView from './TableView.vue'
 
 const VIEWS = [
-  ['graph', 'Graf'],
-  ['compare', 'Bandingkan segmen'],
-  ['period', 'Bandingkan periode'],
-  ['table', 'Tabel'],
+  ['graph', 'Graf', 'Graf'],
+  ['map', 'Peta', 'Peta'],
+  ['compare', 'Segmen', 'Bandingkan segmen'],
+  ['period', 'Periode', 'Bandingkan periode'],
+  ['table', 'Tabel', 'Tabel'],
 ] as const
 /** Ukuran awal: nilai uang dulu, baru jumlah barang. */
 const MEASURE_NAMES = [/penjualan|sales|omzet|omset|revenue|pendapatan/i, /total|amount|nilai/i, /jumlah|qty|quantity/i]
@@ -151,7 +153,16 @@ function openSegment(segment: Segment) {
         <option value="avg">Rata-rata</option>
       </select>
       <div class="tabs" role="group" aria-label="Tampilan">
-        <button v-for="[id, label] in VIEWS" :key="id" :aria-pressed="view === id" @click="view = id">{{ label }}</button>
+        <button
+          v-for="[id, label, title] in VIEWS"
+          :key="id"
+          :title="title"
+          :aria-label="title"
+          :aria-pressed="view === id"
+          @click="view = id"
+        >
+          {{ label }}
+        </button>
       </div>
     </header>
     <FilterBar v-model="filters" :dataset="dataset" />
@@ -185,9 +196,17 @@ function openSegment(segment: Segment) {
     <TableView v-else-if="view === 'table'" :dataset="dataset" :filters="filters" />
     <div v-else-if="!dataset.dimensions.length" class="notice">
       <h2>Belum ada kolom kategori</h2>
-      <p>Graf butuh minimal satu kolom seperti produk atau lokasi. Atur tipe kolomnya jadi “Kategori”.</p>
+      <p>Graf dan peta butuh minimal satu kolom seperti produk atau lokasi. Atur tipe kolomnya jadi “Kategori”.</p>
       <button class="button primary" @click="settings = true">Atur tipe kolom</button>
     </div>
+    <MapView
+      v-else-if="view === 'map'"
+      :dataset="dataset"
+      :filters="filters"
+      :measure="measure"
+      :measure-label="measureLabel"
+      @filter="filterTo"
+    />
     <GraphView
       v-else
       :dataset="dataset"

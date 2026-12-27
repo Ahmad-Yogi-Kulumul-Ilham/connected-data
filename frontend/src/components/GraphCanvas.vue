@@ -4,6 +4,7 @@ import { zoom, zoomIdentity } from 'd3-zoom'
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { formatNumber } from '../lib/format'
 import { neighbours } from '../lib/graph'
+import { shorten } from '../lib/labels'
 import { layout, type Placed, type Point } from '../lib/layout'
 import type { Graph, GraphNode } from '../lib/types'
 import { useSize } from '../lib/useSize'
@@ -92,8 +93,6 @@ const nodes = computed(() =>
     return [{ node, at, faded: near === false, label: near ?? labelled.value.has(node.id) }]
   }),
 )
-
-const shorten = (text: string) => (text.length > 24 ? `${text.slice(0, 23)}…` : text)
 
 let drag: { id: string; x: number; y: number; from: Point; moved: boolean } | null = null
 

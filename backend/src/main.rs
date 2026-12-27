@@ -14,6 +14,7 @@ mod merge;
 mod numbers;
 mod parse;
 mod period;
+mod places;
 mod sample;
 mod store;
 
