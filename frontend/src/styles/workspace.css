@@ -68,7 +68,11 @@
   align-items: center;
 }
 
-.chip-remove {
+.chip-input {
+  width: 200px;
+}
+
+.chip-tool {
   width: 24px;
   height: 24px;
   border: 0;
@@ -79,7 +83,7 @@
   line-height: 1;
 }
 
-.chip-remove:hover {
+.chip-tool:hover {
   background: var(--wash);
   color: var(--ink);
 }

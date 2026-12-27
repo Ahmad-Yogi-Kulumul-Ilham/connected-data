@@ -85,6 +85,12 @@ const split = (column: string) =>
     view.value = 'compare'
   })
 
+const rename = (id: number, name: string) =>
+  attempt(async () => {
+    await api.renameSegment(id, name)
+    segments.value = segments.value.map((s) => (s.id === id ? { ...s, name } : s))
+  })
+
 const remove = (id: number) =>
   attempt(async () => {
     await api.removeSegment(id)
@@ -153,6 +159,7 @@ function openSegment(segment: Segment) {
       :segments="segments"
       @save="save($event, filters)"
       @split="split"
+      @rename="rename"
       @remove="remove"
       @clear="clear"
     />

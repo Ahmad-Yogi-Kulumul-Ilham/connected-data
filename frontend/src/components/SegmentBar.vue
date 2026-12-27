@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { describeFilters, filtersFit, sameFilters } from '../lib/filters'
 import { formatNumber } from '../lib/format'
 import type { Dataset, Filters, Segment } from '../lib/types'
@@ -7,7 +7,13 @@ import PopoverMenu from './PopoverMenu.vue'
 
 const props = defineProps<{ dataset: Dataset; segments: Segment[] }>()
 const filters = defineModel<Filters>({ required: true })
-const emit = defineEmits<{ save: [name: string]; split: [column: string]; remove: [id: number]; clear: [] }>()
+const emit = defineEmits<{
+  save: [name: string]
+  split: [column: string]
+  rename: [id: number, name: string]
+  remove: [id: number]
+  clear: []
+}>()
 
 const name = ref('')
 const filtered = computed(() => Object.keys(filters.value).length > 0)
@@ -27,6 +33,27 @@ function save(close: () => void) {
   close()
 }
 
+const editing = shallowRef<Segment | null>(null)
+const draft = ref('')
+
+function edit(segment: Segment) {
+  editing.value = segment
+  draft.value = segment.name
+}
+
+function finish() {
+  const [segment, next] = [editing.value, draft.value.trim()]
+  editing.value = null
+  if (segment && next && next !== segment.name) emit('rename', segment.id, next)
+}
+
+const vPilih = {
+  mounted(element: HTMLInputElement) {
+    element.focus()
+    element.select()
+  },
+}
+
 function clear(close: () => void) {
   if (confirm(`Hapus ${props.segments.length} segmen? Data tidak ikut terhapus.`)) emit('clear')
   close()
@@ -38,7 +65,19 @@ function clear(close: () => void) {
     <span class="bar-title">Segmen</span>
     <button class="chip" :aria-pressed="!filtered" @click="filters = {}">Semua data</button>
     <span v-for="segment in items" :key="segment.id" class="chip-group">
+      <form v-if="editing?.id === segment.id" @submit.prevent="finish">
+        <input
+          v-model="draft"
+          v-pilih
+          class="chip chip-input"
+          maxlength="60"
+          :aria-label="`Nama baru untuk ${segment.name}`"
+          @keydown.esc="editing = null"
+          @blur="finish"
+        />
+      </form>
       <button
+        v-else
         class="chip truncate"
         :aria-pressed="segment.active"
         :disabled="!segment.usable"
@@ -51,14 +90,19 @@ function clear(close: () => void) {
       >
         {{ segment.name }}
       </button>
-      <button
-        v-if="segment.active || !segment.usable"
-        class="chip-remove"
-        :aria-label="`Hapus segmen ${segment.name}`"
-        @click="emit('remove', segment.id)"
-      >
-        ×
-      </button>
+      <template v-if="editing?.id !== segment.id && (segment.active || !segment.usable)">
+        <button class="chip-tool" :aria-label="`Ganti nama segmen ${segment.name}`" title="Ganti nama" @click="edit(segment)">
+          ✎
+        </button>
+        <button
+          class="chip-tool"
+          :aria-label="`Hapus segmen ${segment.name}`"
+          title="Hapus"
+          @click="emit('remove', segment.id)"
+        >
+          ×
+        </button>
+      </template>
     </span>
     <PopoverMenu v-if="filtered && !items.some((s) => s.active)">
       <template #label>Simpan filter ini</template>
