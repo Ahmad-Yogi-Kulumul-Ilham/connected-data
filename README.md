@@ -53,6 +53,13 @@ File tersimpan di MySQL, jadi bisa dibuka lagi kapan saja.
 
 ![Halaman awal dengan tombol pilih file dan daftar file tersimpan](docs/gambar/halaman-awal.png)
 
+### Gabungkan beberapa file
+
+Pilih beberapa laporan bulanan sekaligus, lalu satukan jadi satu data. Kolom dicocokkan dari namanya, dan kolom
+“Asal file” ditambahkan supaya asal tiap baris tetap kelihatan. Sheet di file yang sama juga bisa digabungkan.
+
+![Memilih tiga file bulanan untuk digabungkan](docs/gambar/gabung-file.png)
+
 ### Tipe kolom otomatis
 
 Tanggal, angka, dan kategori ditebak dari isinya, termasuk `1.234.567,89` dan `31/12/2025`. Kalau keliru, bisa

@@ -37,6 +37,7 @@
 }
 
 .home-error {
+  white-space: pre-line;
   color: var(--danger);
 }
 
@@ -46,12 +47,18 @@
   text-align: left;
 }
 
-.uploads h2 {
+.uploads-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin-bottom: 6px;
+}
+
+.uploads h2 {
   font-size: 15px;
 }
 
-.uploads li {
+.uploads > ul > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -63,4 +70,25 @@
 .uploads .link {
   display: block;
   max-width: 100%;
+}
+
+.merge {
+  display: grid;
+  gap: 12px;
+}
+
+.merge ul {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.merge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.merge-actions .input {
+  flex: 1;
+  min-width: 160px;
 }

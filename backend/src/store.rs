@@ -4,12 +4,14 @@ use crate::cell::{Cell, RawTable};
 use crate::dataset::{ColumnType, Dataset};
 use crate::error::{AppError, Result};
 use crate::filter::Filters;
+use crate::merge::is_source;
 use crate::parse::Sheet;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use sqlx::types::Json;
 use sqlx::{MySqlPool, QueryBuilder};
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -33,6 +35,7 @@ pub struct SheetInfo {
     pub id: u64,
     pub name: String,
     pub row_count: u32,
+    pub columns: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -51,8 +54,9 @@ pub struct Segment {
     pub filters: Filters,
 }
 
+/// Kolom asal file diabaikan supaya segmen dari file bulanan tetap berlaku di gabungannya.
 fn signature(headers: &[String]) -> String {
-    let mut sorted: Vec<&String> = headers.iter().collect();
+    let mut sorted: Vec<&String> = headers.iter().filter(|name| !is_source(name)).collect();
     sorted.sort();
     let mut hasher = Sha256::new();
     for name in sorted {
@@ -78,7 +82,7 @@ impl Store {
             .execute(&mut *tx)
             .await?
             .last_insert_id();
-        for Sheet { name, table } in sheets {
+        for Sheet { name, table, overrides } in sheets {
             let dataset_id =
                 sqlx::query("INSERT INTO datasets (upload_id, sheet_name, row_count, signature) VALUES (?, ?, ?, ?)")
                     .bind(upload_id)
@@ -89,9 +93,11 @@ impl Store {
                     .await?
                     .last_insert_id();
             for (batch, headers) in table.headers.chunks(INSERT_BATCH).enumerate() {
-                QueryBuilder::new("INSERT INTO dataset_columns (dataset_id, position, name) ")
+                QueryBuilder::new("INSERT INTO dataset_columns (dataset_id, position, name, type_override) ")
                     .push_values(headers.iter().enumerate(), |mut row, (i, header)| {
-                        row.push_bind(dataset_id).push_bind((batch * INSERT_BATCH + i) as u32).push_bind(header);
+                        let position = batch * INSERT_BATCH + i;
+                        let kind = overrides.get(position).copied().flatten().map(ColumnType::as_str);
+                        row.push_bind(dataset_id).push_bind(position as u32).push_bind(header).push_bind(kind);
                     })
                     .build()
                     .execute(&mut *tx)
@@ -120,13 +126,22 @@ impl Store {
         )
         .fetch_all(&self.pool)
         .await?;
+        let names: Vec<(u64, String)> =
+            sqlx::query_as("SELECT dataset_id, name FROM dataset_columns ORDER BY dataset_id, position")
+                .fetch_all(&self.pool)
+                .await?;
+        let mut columns: HashMap<u64, Vec<String>> = HashMap::new();
+        for (dataset_id, name) in names {
+            columns.entry(dataset_id).or_default().push(name);
+        }
         let mut uploads: Vec<Upload> = Vec::new();
         for (id, file_name, created_at, dataset_id, name, row_count) in rows {
             if uploads.last().is_none_or(|u| u.id != id) {
                 uploads.push(Upload { id, file_name, created_at, sheets: Vec::new() });
             }
             if let Some(upload) = uploads.last_mut() {
-                upload.sheets.push(SheetInfo { id: dataset_id, name, row_count });
+                let columns = columns.remove(&dataset_id).unwrap_or_default();
+                upload.sheets.push(SheetInfo { id: dataset_id, name, row_count, columns });
             }
         }
         Ok(uploads)
@@ -139,15 +154,8 @@ impl Store {
         if removed.rows_affected() == 0 { Err(AppError::NotFound) } else { Ok(()) }
     }
 
-    /// Cache dikunci selama memuat, jadi permintaan bersamaan tidak memuat data yang sama dua kali.
-    pub async fn dataset(&self, id: u64) -> Result<Arc<Dataset>> {
-        let mut cache = self.cache.lock().await;
-        if let Some(at) = cache.iter().position(|(key, _)| *key == id) {
-            let hit = cache.remove(at);
-            let data = hit.1.clone();
-            cache.push(hit);
-            return Ok(data);
-        }
+    /// Isi asli sebuah sheet beserta tipe kolom pilihan pengguna.
+    pub async fn table(&self, id: u64) -> Result<(RawTable, Vec<Option<ColumnType>>)> {
         let columns: Vec<(String, Option<String>)> =
             sqlx::query_as("SELECT name, type_override FROM dataset_columns WHERE dataset_id = ? ORDER BY position")
                 .bind(id)
@@ -161,14 +169,24 @@ impl Store {
                 .bind(id)
                 .fetch_all(&self.pool)
                 .await?;
-        let data = tokio::task::spawn_blocking(move || {
-            let (headers, overrides): (Vec<_>, Vec<_>) =
-                columns.into_iter().map(|(name, kind)| (name, kind.as_deref().and_then(ColumnType::parse))).unzip();
-            let raw = RawTable { headers, rows: rows.into_iter().map(|(Json(cells),)| cells).collect() };
-            Arc::new(Dataset::build(&raw, &overrides))
-        })
-        .await
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+        let (headers, overrides) =
+            columns.into_iter().map(|(name, kind)| (name, kind.as_deref().and_then(ColumnType::parse))).unzip();
+        Ok((RawTable { headers, rows: rows.into_iter().map(|(Json(cells),)| cells).collect() }, overrides))
+    }
+
+    /// Cache dikunci selama memuat, jadi permintaan bersamaan tidak memuat data yang sama dua kali.
+    pub async fn dataset(&self, id: u64) -> Result<Arc<Dataset>> {
+        let mut cache = self.cache.lock().await;
+        if let Some(at) = cache.iter().position(|(key, _)| *key == id) {
+            let hit = cache.remove(at);
+            let data = hit.1.clone();
+            cache.push(hit);
+            return Ok(data);
+        }
+        let (raw, overrides) = self.table(id).await?;
+        let data = tokio::task::spawn_blocking(move || Arc::new(Dataset::build(&raw, &overrides)))
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
         if cache.len() >= CACHED {
             cache.remove(0);
         }
@@ -252,5 +270,6 @@ mod tests {
         assert_eq!(sign(&["Kota", "Qty"]), sign(&["Qty", "Kota"]));
         assert_ne!(sign(&["Kota", "Qty"]), sign(&["KotaQty"]));
         assert_eq!(sign(&["Kota"]).len(), 64);
+        assert_eq!(sign(&["Kota", "Asal file"]), sign(&["Kota"]));
     }
 }

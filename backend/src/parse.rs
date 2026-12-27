@@ -1,6 +1,7 @@
 //! Membaca file CSV dan Excel menjadi tabel mentah.
 
 use crate::cell::{Cell, RawTable};
+use crate::dataset::ColumnType;
 use calamine::{Data, Reader, open_workbook_auto_from_rs};
 use std::collections::HashSet;
 use std::io::Cursor;
@@ -9,6 +10,14 @@ use std::io::Cursor;
 pub struct Sheet {
     pub name: String,
     pub table: RawTable,
+    /// Tipe kolom yang sudah dipilih pengguna; kosong berarti ditebak dari isinya.
+    pub overrides: Vec<Option<ColumnType>>,
+}
+
+impl Sheet {
+    pub fn new(name: impl Into<String>, table: RawTable) -> Self {
+        Sheet { name: name.into(), table, overrides: Vec::new() }
+    }
 }
 
 const HEADER_SEARCH_ROWS: usize = 15;
@@ -135,7 +144,7 @@ fn parse_workbook(bytes: Vec<u8>) -> Result<Vec<Sheet>, String> {
         .map(|name| {
             let range = book.worksheet_range(&name).map_err(broken)?;
             let grid = range.rows().map(|row| row.iter().map(excel_cell).collect()).collect();
-            Ok(Sheet { table: to_table(grid), name })
+            Ok(Sheet::new(name, to_table(grid)))
         })
         .collect()
 }
@@ -144,7 +153,7 @@ fn parse_workbook(bytes: Vec<u8>) -> Result<Vec<Sheet>, String> {
 pub fn parse_file(file_name: &str, bytes: Vec<u8>) -> Result<Vec<Sheet>, String> {
     let extension = file_name.rsplit('.').next().unwrap_or("").to_lowercase();
     let mut sheets = if TEXT_FORMATS.contains(&extension.as_str()) {
-        vec![Sheet { name: "Data".into(), table: parse_csv(&bytes)? }]
+        vec![Sheet::new("Data", parse_csv(&bytes)?)]
     } else if EXCEL_FORMATS.contains(&extension.as_str()) {
         parse_workbook(bytes)?
     } else {
