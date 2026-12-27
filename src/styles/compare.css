@@ -1,0 +1,41 @@
+.compare {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.compare-head h2 {
+  font-size: 17px;
+}
+
+.compare th[scope='row'] {
+  min-width: 170px;
+  max-width: 260px;
+}
+
+.compare-bar {
+  min-width: 220px;
+  white-space: nowrap;
+}
+
+.compare-fill {
+  display: inline-block;
+  height: 16px;
+  margin-right: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--series-1);
+  vertical-align: -3px;
+}
+
+.compare-trend {
+  width: 260px;
+  min-width: 220px;
+}
