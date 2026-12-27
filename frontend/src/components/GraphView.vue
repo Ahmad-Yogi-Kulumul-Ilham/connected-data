@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { api } from '../lib/api'
+import { saveFile, withoutExtension } from '../lib/download'
+import { describeFilters } from '../lib/filters'
 import { formatCompact, formatEpochDay } from '../lib/format'
+import { graphImage, rampColor, type LegendItem } from '../lib/graphImage'
 import type { Dataset, Filters, GraphNode, GraphRequest, Measure } from '../lib/types'
-import { useQuery } from '../lib/useQuery'
+import { messageOf, useQuery } from '../lib/useQuery'
 import '../styles/graph.css'
 import DetailPanel from './DetailPanel.vue'
 import GraphCanvas from './GraphCanvas.vue'
@@ -59,7 +62,39 @@ const scale = computed(() => {
 
 function colorOf(node: GraphNode): string {
   if (graph.value?.mode === 'related') return SERIES[slots.value.indexOf(node.column)] ?? SERIES[0]
-  return `color-mix(in oklab, var(--seq-high) ${Math.round(scale.value.ratio(node) * 100)}%, var(--seq-low))`
+  return rampColor(scale.value.ratio(node))
+}
+
+const legend = computed((): LegendItem[] => {
+  const size = { text: `Ukuran: ${props.measureLabel}` }
+  if (graph.value?.mode === 'related') {
+    const columns = slots.value.flatMap((text, slot) => (dims.value.includes(text) ? [{ text, dot: SERIES[slot] }] : []))
+    return [size, ...columns, { text: 'Garis: muncul di baris yang sama' }]
+  }
+  const { byDay, visible, from, to } = scale.value
+  const color = { text: byDay ? 'Rata-rata tanggal:' : `Warna: ${props.measureLabel}`, ramp: { from, to } }
+  return [size, ...(visible ? [color] : []), { text: 'Garis: pola yang mirip' }]
+})
+
+const canvas = useTemplateRef('canvas')
+const failure = ref<string | null>(null)
+
+async function download() {
+  const svg = canvas.value?.svg
+  if (!svg) return
+  failure.value = null
+  const title =
+    graph.value?.mode === 'related'
+      ? `Hubungan ${slotColumns.value.filter(Boolean).join(', ')}`
+      : `Kemiripan ${dimension.value}`
+  const { fileName } = props.dataset
+  const subtitle = `${fileName} · ${describeFilters(props.filters) || 'Semua data'}`
+  try {
+    const image = await graphImage({ svg, title, subtitle, legend: legend.value })
+    saveFile(image, `${withoutExtension(fileName)} - ${title}.png`)
+  } catch (cause) {
+    failure.value = messageOf(cause)
+  }
 }
 
 const exists = (id: string | null) => (graph.value?.nodes.some((n) => n.id === id) ? id : null)
@@ -113,12 +148,15 @@ const toggle = (name: string) => void (excluded.delete(name) || excluded.add(nam
           <option v-for="n in [20, 40, 80, 120]" :key="n">{{ n }}</option>
         </select>
       </label>
+      <span class="spacer" />
+      <button class="button" :disabled="loading || !graph?.nodes.length" @click="download">Unduh PNG</button>
     </div>
-    <p v-if="error" class="graph-error" role="alert">{{ error }}</p>
+    <p v-if="error ?? failure" class="graph-error" role="alert">{{ error ?? failure }}</p>
     <div v-if="graph" class="graph-body">
       <NodeList v-model:selected="current" :graph="graph" :color-of="colorOf" @hover="hovered = $event" />
       <div class="graph-stage" :class="{ refreshing: loading }">
         <GraphCanvas
+          ref="canvas"
           v-model:selected="current"
           v-model:hovered="pointed"
           :graph="graph"
@@ -126,14 +164,15 @@ const toggle = (name: string) => void (excluded.delete(name) || excluded.add(nam
           :measure-label="measureLabel"
         />
         <div class="legend small">
-          <span>Ukuran: {{ measureLabel }}</span>
-          <span v-if="graph.mode === 'similar' && scale.visible" class="legend-scale">
-            {{ scale.byDay ? 'Rata-rata tanggal:' : `Warna: ${measureLabel}` }}
-            <span>{{ scale.from }}</span>
-            <span class="legend-ramp" />
-            <span>{{ scale.to }}</span>
+          <span v-for="item in legend" :key="item.text" class="legend-item">
+            <span v-if="item.dot" class="dot" :style="{ background: item.dot }" />
+            {{ item.text }}
+            <template v-if="item.ramp">
+              <span>{{ item.ramp.from }}</span>
+              <span class="legend-ramp" />
+              <span>{{ item.ramp.to }}</span>
+            </template>
           </span>
-          <span>{{ graph.mode === 'similar' ? 'Garis: pola yang mirip' : 'Garis: muncul di baris yang sama' }}</span>
         </div>
         <p v-if="graph.nodes.length !== 1 && !graph.edges.length" class="canvas-note">
           {{

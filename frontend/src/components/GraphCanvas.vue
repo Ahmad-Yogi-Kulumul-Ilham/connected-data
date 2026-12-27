@@ -45,6 +45,8 @@ function fit() {
   behavior.transform(select(svg.value), next)
 }
 
+defineExpose({ svg })
+
 function scaleBy(factor: number) {
   if (svg.value) behavior.scaleBy(select(svg.value), factor)
 }
