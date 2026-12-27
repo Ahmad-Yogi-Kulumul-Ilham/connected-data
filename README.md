@@ -79,6 +79,12 @@ kolom sekaligus.
 
 ![Graf yang menghubungkan produk dengan kota](docs/gambar/graf-hubungan.png)
 
+### Filter
+
+Saring per tanggal, produk, lokasi, angka, atau kolom lain. Graf, ringkasan, dan tabel ikut berubah.
+
+![Filter kota dengan Jakarta dan Bandung terpilih](docs/gambar/filter.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
