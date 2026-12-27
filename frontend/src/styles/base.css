@@ -147,3 +147,9 @@ button:disabled {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Hasil lama tetap terlihat selama data baru dimuat. */
+.refreshing {
+  opacity: 0.6;
+  transition: opacity 0.15s 0.25s;
+}
