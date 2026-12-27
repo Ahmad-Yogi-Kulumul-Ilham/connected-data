@@ -2,6 +2,7 @@ mod cell;
 mod dataset;
 mod dates;
 mod error;
+mod filter;
 mod numbers;
 mod parse;
 
