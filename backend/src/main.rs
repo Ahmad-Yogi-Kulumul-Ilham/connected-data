@@ -8,6 +8,7 @@ mod measure;
 mod numbers;
 mod parse;
 mod sample;
+mod store;
 
 use sqlx::mysql::MySqlPoolOptions;
 use std::env;
