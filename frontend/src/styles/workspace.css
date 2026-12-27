@@ -88,6 +88,12 @@
   color: var(--ink);
 }
 
+.figure {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
 .tabs {
   display: inline-flex;
   padding: 2px;

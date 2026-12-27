@@ -11,12 +11,14 @@ import ColumnSettings from './ColumnSettings.vue'
 import CompareView from './CompareView.vue'
 import FilterBar from './FilterBar.vue'
 import GraphView from './GraphView.vue'
+import PeriodView from './PeriodView.vue'
 import SegmentBar from './SegmentBar.vue'
 import TableView from './TableView.vue'
 
 const VIEWS = [
   ['graph', 'Graf'],
   ['compare', 'Bandingkan segmen'],
+  ['period', 'Bandingkan periode'],
   ['table', 'Tabel'],
 ] as const
 /** Ukuran awal: nilai uang dulu, baru jumlah barang. */
@@ -172,6 +174,13 @@ function openSegment(segment: Segment) {
       :measure-label="measureLabel"
       @open="openSegment"
       @split="split"
+    />
+    <PeriodView
+      v-else-if="view === 'period'"
+      :dataset="dataset"
+      :filters="filters"
+      :measure="measure"
+      :measure-label="measureLabel"
     />
     <TableView v-else-if="view === 'table'" :dataset="dataset" :filters="filters" />
     <div v-else-if="!dataset.dimensions.length" class="notice">
