@@ -11,8 +11,9 @@ use crate::parse::{Sheet, parse_file};
 use crate::period::PeriodQuery;
 use crate::places::PlacesQuery;
 use crate::sample::sample_table;
+use crate::server::Server;
 use crate::store::{Segment, SheetInfo, Store, Upload};
-use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Path};
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, post, put};
@@ -22,7 +23,8 @@ use std::sync::Arc;
 
 const MAX_UPLOAD: usize = 50 * 1024 * 1024;
 
-pub fn router(store: Store) -> Router {
+/// Alamat data. Semuanya butuh login karena `Store` hanya bisa dibuat dari sesi yang sah.
+pub fn routes() -> Router<Server> {
     Router::new()
         .route("/api/uploads", get(list_uploads).post(upload))
         .route("/api/uploads/sample", post(upload_sample))
@@ -43,7 +45,6 @@ pub fn router(store: Store) -> Router {
         .route("/api/datasets/{id}/segments/split", post(split))
         .route("/api/segments/{id}", put(rename_segment).delete(remove_segment))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD))
-        .with_state(store)
 }
 
 /// Pekerjaan berat dijalankan di luar thread async supaya permintaan lain tidak ikut menunggu.
@@ -60,11 +61,11 @@ async fn analyse<T: Serialize + Send + 'static>(
     heavy(move || work(&data)).await.map(Json)
 }
 
-async fn list_uploads(State(store): State<Store>) -> Result<Json<Vec<Upload>>> {
+async fn list_uploads(store: Store) -> Result<Json<Vec<Upload>>> {
     store.uploads().await.map(Json)
 }
 
-async fn upload(State(store): State<Store>, mut form: Multipart) -> Result<Json<Upload>> {
+async fn upload(store: Store, mut form: Multipart) -> Result<Json<Upload>> {
     let failed = |e: axum::extract::multipart::MultipartError| match e.status() {
         StatusCode::PAYLOAD_TOO_LARGE => AppError::TooLarge,
         _ => AppError::Invalid("Upload terputus. Coba lagi.".into()),
@@ -79,7 +80,7 @@ async fn upload(State(store): State<Store>, mut form: Multipart) -> Result<Json<
     Err(AppError::Invalid("Tidak ada file yang dikirim.".into()))
 }
 
-async fn upload_sample(State(store): State<Store>) -> Result<Json<Upload>> {
+async fn upload_sample(store: Store) -> Result<Json<Upload>> {
     store.add_upload("Data contoh (karangan)", &[Sheet::new("Penjualan", sample_table())]).await.map(Json)
 }
 
@@ -91,7 +92,7 @@ struct MergeInput {
 
 const MAX_MERGED: usize = 60;
 
-async fn merge_uploads(State(store): State<Store>, Json(input): Json<MergeInput>) -> Result<Json<Upload>> {
+async fn merge_uploads(store: Store, Json(input): Json<MergeInput>) -> Result<Json<Upload>> {
     if input.name.trim().is_empty() {
         return Err(AppError::Invalid("Beri nama untuk hasil gabungannya.".into()));
     }
@@ -112,7 +113,7 @@ async fn merge_uploads(State(store): State<Store>, Json(input): Json<MergeInput>
     store.add_upload(&input.name, &[sheet]).await.map(Json)
 }
 
-async fn remove_upload(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {
+async fn remove_upload(store: Store, Path(id): Path<u64>) -> Result<StatusCode> {
     store.remove_upload(id).await.map(|()| StatusCode::NO_CONTENT)
 }
 
@@ -148,7 +149,7 @@ async fn info(store: &Store, id: u64) -> Result<Json<DatasetInfo>> {
     }))
 }
 
-async fn dataset(State(store): State<Store>, Path(id): Path<u64>) -> Result<Json<DatasetInfo>> {
+async fn dataset(store: Store, Path(id): Path<u64>) -> Result<Json<DatasetInfo>> {
     info(&store, id).await
 }
 
@@ -159,7 +160,7 @@ struct TypeInput {
 }
 
 async fn set_column_type(
-    State(store): State<Store>,
+    store: Store,
     Path((id, index)): Path<(u64, u32)>,
     Json(input): Json<TypeInput>,
 ) -> Result<Json<DatasetInfo>> {
@@ -167,60 +168,36 @@ async fn set_column_type(
     info(&store, id).await
 }
 
-async fn values(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<ValuesQuery>,
-) -> Result<impl IntoResponse> {
+async fn values(store: Store, Path(id): Path<u64>, Json(q): Json<ValuesQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn graph(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<GraphQuery>,
-) -> Result<impl IntoResponse> {
+async fn graph(store: Store, Path(id): Path<u64>, Json(q): Json<GraphQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn summary(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<SummaryQuery>,
-) -> Result<impl IntoResponse> {
+async fn summary(store: Store, Path(id): Path<u64>, Json(q): Json<SummaryQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn compare(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<CompareQuery>,
-) -> Result<impl IntoResponse> {
+async fn compare(store: Store, Path(id): Path<u64>, Json(q): Json<CompareQuery>) -> Result<impl IntoResponse> {
     let segments = store.segments(id).await?;
     analyse(&store, id, move |data| q.run(data, &segments)).await
 }
 
-async fn periods(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<PeriodQuery>,
-) -> Result<impl IntoResponse> {
+async fn periods(store: Store, Path(id): Path<u64>, Json(q): Json<PeriodQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn places(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<PlacesQuery>,
-) -> Result<impl IntoResponse> {
+async fn places(store: Store, Path(id): Path<u64>, Json(q): Json<PlacesQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn rows(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
+async fn rows(store: Store, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
     analyse(&store, id, move |data| q.run(data)).await
 }
 
-async fn csv(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
+async fn csv(store: Store, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
     let data = store.dataset(id).await?;
     let bytes = heavy(move || export::csv(&data, &q.find(&data)?)).await?;
     Ok(([(header::CONTENT_TYPE, "text/csv; charset=utf-8")], bytes))
@@ -228,13 +205,13 @@ async fn csv(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<Rows
 
 const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-async fn xlsx(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
+async fn xlsx(store: Store, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
     let data = store.dataset(id).await?;
     let bytes = heavy(move || export::xlsx(&data, &q.find(&data)?)).await?;
     Ok(([(header::CONTENT_TYPE, XLSX)], bytes))
 }
 
-async fn segments(State(store): State<Store>, Path(id): Path<u64>) -> Result<Json<Vec<Segment>>> {
+async fn segments(store: Store, Path(id): Path<u64>) -> Result<Json<Vec<Segment>>> {
     store.segments(id).await.map(Json)
 }
 
@@ -244,11 +221,7 @@ struct SegmentInput {
     filters: Filters,
 }
 
-async fn add_segment(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(input): Json<SegmentInput>,
-) -> Result<Json<Vec<Segment>>> {
+async fn add_segment(store: Store, Path(id): Path<u64>, Json(input): Json<SegmentInput>) -> Result<Json<Vec<Segment>>> {
     if input.name.trim().is_empty() || input.filters.is_empty() {
         return Err(AppError::Invalid("Segmen butuh nama dan minimal satu filter.".into()));
     }
@@ -259,18 +232,14 @@ async fn add_segment(
     store.segments(id).await.map(Json)
 }
 
-async fn split(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(q): Json<SplitQuery>,
-) -> Result<Json<Vec<Segment>>> {
+async fn split(store: Store, Path(id): Path<u64>, Json(q): Json<SplitQuery>) -> Result<Json<Vec<Segment>>> {
     let (data, existing) = (store.dataset(id).await?, store.segments(id).await?);
     let made = heavy(move || q.run(&data, &existing)).await?;
     store.add_segments(id, &made).await?;
     store.segments(id).await.map(Json)
 }
 
-async fn clear_segments(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {
+async fn clear_segments(store: Store, Path(id): Path<u64>) -> Result<StatusCode> {
     store.clear_segments(id).await.map(|()| StatusCode::NO_CONTENT)
 }
 
@@ -279,17 +248,13 @@ struct NameInput {
     name: String,
 }
 
-async fn rename_segment(
-    State(store): State<Store>,
-    Path(id): Path<u64>,
-    Json(input): Json<NameInput>,
-) -> Result<StatusCode> {
+async fn rename_segment(store: Store, Path(id): Path<u64>, Json(input): Json<NameInput>) -> Result<StatusCode> {
     if input.name.trim().is_empty() {
         return Err(AppError::Invalid("Nama segmen tidak boleh kosong.".into()));
     }
     store.rename_segment(id, &input.name).await.map(|()| StatusCode::NO_CONTENT)
 }
 
-async fn remove_segment(State(store): State<Store>, Path(id): Path<u64>) -> Result<StatusCode> {
+async fn remove_segment(store: Store, Path(id): Path<u64>) -> Result<StatusCode> {
     store.remove_segment(id).await.map(|()| StatusCode::NO_CONTENT)
 }
