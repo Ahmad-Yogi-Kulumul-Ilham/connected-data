@@ -16,6 +16,7 @@ export interface Sheet {
   id: number
   name: string
   rowCount: number
+  columns: string[]
 }
 
 export interface Upload {

@@ -31,6 +31,8 @@ export const api = {
     return read<Upload>('/uploads', { method: 'POST', body })
   },
   uploadSample: () => read<Upload>('/uploads/sample', { method: 'POST' }),
+  mergeUploads: (name: string, datasets: number[]) =>
+    read<Upload>('/uploads/merge', json('POST', { name, datasets })),
   removeUpload: (id: number) => request(`/uploads/${id}`, { method: 'DELETE' }),
 
   dataset: (id: number) => read<Dataset>(`/datasets/${id}`),
