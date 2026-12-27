@@ -58,6 +58,13 @@ diubah manual. Sel yang tidak terbaca dilaporkan jumlahnya.
 
 ![Dialog untuk mengubah tipe kolom](docs/gambar/tipe-kolom.png)
 
+### Graf kemiripan
+
+Titik terhubung kalau polanya mirip. Ukuran titik mengikuti nilai yang dipilih, dan warnanya mengikuti rata-rata
+tanggal.
+
+![Graf produk yang saling terhubung karena pola penjualannya mirip](docs/gambar/graf-kemiripan.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
