@@ -24,9 +24,26 @@ const MAX_NAME: usize = 255;
 type Cache = Vec<(u64, Arc<Dataset>)>;
 
 #[derive(Clone)]
+pub struct Database {
+    pool: MySqlPool,
+    cache: Arc<Mutex<Cache>>,
+}
+
+impl Database {
+    pub fn new(pool: MySqlPool) -> Self {
+        Database { pool, cache: Arc::default() }
+    }
+
+    pub fn for_user(&self, user: u64) -> Store {
+        Store { pool: self.pool.clone(), cache: self.cache.clone(), user }
+    }
+}
+
+/// Data milik satu akun. Semua akses ke data lewat sini, jadi data akun lain tidak bisa terambil.
 pub struct Store {
     pool: MySqlPool,
     cache: Arc<Mutex<Cache>>,
+    user: u64,
 }
 
 #[derive(Serialize)]
@@ -71,14 +88,22 @@ fn clip(name: &str) -> String {
 }
 
 impl Store {
-    pub fn new(pool: MySqlPool) -> Self {
-        Store { pool, cache: Arc::default() }
+    async fn check(&self, dataset_id: u64) -> Result<()> {
+        let found: Option<(u64,)> = sqlx::query_as(
+            "SELECT d.id FROM datasets d JOIN uploads u ON u.id = d.upload_id WHERE d.id = ? AND u.user_id = ?",
+        )
+        .bind(dataset_id)
+        .bind(self.user)
+        .fetch_optional(&self.pool)
+        .await?;
+        found.map(|_| ()).ok_or(AppError::NotFound)
     }
 
     pub async fn add_upload(&self, file_name: &str, sheets: &[Sheet]) -> Result<Upload> {
         let mut tx = self.pool.begin().await?;
-        let upload_id = sqlx::query("INSERT INTO uploads (file_name) VALUES (?)")
+        let upload_id = sqlx::query("INSERT INTO uploads (file_name, user_id) VALUES (?, ?)")
             .bind(clip(file_name))
+            .bind(self.user)
             .execute(&mut *tx)
             .await?
             .last_insert_id();
@@ -122,14 +147,19 @@ impl Store {
         let rows: Vec<(u64, String, DateTime<Utc>, u64, String, u32)> = sqlx::query_as(
             "SELECT u.id, u.file_name, u.created_at, d.id, d.sheet_name, d.row_count
              FROM uploads u JOIN datasets d ON d.upload_id = u.id
-             ORDER BY u.id DESC, d.id",
+             WHERE u.user_id = ? ORDER BY u.id DESC, d.id",
         )
+        .bind(self.user)
         .fetch_all(&self.pool)
         .await?;
-        let names: Vec<(u64, String)> =
-            sqlx::query_as("SELECT dataset_id, name FROM dataset_columns ORDER BY dataset_id, position")
-                .fetch_all(&self.pool)
-                .await?;
+        let names: Vec<(u64, String)> = sqlx::query_as(
+            "SELECT c.dataset_id, c.name FROM dataset_columns c
+                 JOIN datasets d ON d.id = c.dataset_id JOIN uploads u ON u.id = d.upload_id
+                 WHERE u.user_id = ? ORDER BY c.dataset_id, c.position",
+        )
+        .bind(self.user)
+        .fetch_all(&self.pool)
+        .await?;
         let mut columns: HashMap<u64, Vec<String>> = HashMap::new();
         for (dataset_id, name) in names {
             columns.entry(dataset_id).or_default().push(name);
@@ -149,13 +179,18 @@ impl Store {
 
     pub async fn remove_upload(&self, id: u64) -> Result<()> {
         let mut cache = self.cache.lock().await;
-        let removed = sqlx::query("DELETE FROM uploads WHERE id = ?").bind(id).execute(&self.pool).await?;
+        let removed = sqlx::query("DELETE FROM uploads WHERE id = ? AND user_id = ?")
+            .bind(id)
+            .bind(self.user)
+            .execute(&self.pool)
+            .await?;
         cache.clear();
         if removed.rows_affected() == 0 { Err(AppError::NotFound) } else { Ok(()) }
     }
 
     /// Isi asli sebuah sheet beserta tipe kolom pilihan pengguna.
     pub async fn table(&self, id: u64) -> Result<(RawTable, Vec<Option<ColumnType>>)> {
+        self.check(id).await?;
         let columns: Vec<(String, Option<String>)> =
             sqlx::query_as("SELECT name, type_override FROM dataset_columns WHERE dataset_id = ? ORDER BY position")
                 .bind(id)
@@ -176,6 +211,7 @@ impl Store {
 
     /// Cache dikunci selama memuat, jadi permintaan bersamaan tidak memuat data yang sama dua kali.
     pub async fn dataset(&self, id: u64) -> Result<Arc<Dataset>> {
+        self.check(id).await?;
         let mut cache = self.cache.lock().await;
         if let Some(at) = cache.iter().position(|(key, _)| *key == id) {
             let hit = cache.remove(at);
@@ -195,6 +231,7 @@ impl Store {
     }
 
     pub async fn set_column_type(&self, id: u64, position: u32, kind: ColumnType) -> Result<()> {
+        self.check(id).await?;
         let mut cache = self.cache.lock().await;
         sqlx::query("UPDATE dataset_columns SET type_override = ? WHERE dataset_id = ? AND position = ?")
             .bind(kind.as_str())
@@ -210,9 +247,11 @@ impl Store {
     pub async fn segments(&self, dataset_id: u64) -> Result<Vec<Segment>> {
         let rows: Vec<(u64, String, Json<Filters>)> = sqlx::query_as(
             "SELECT s.id, s.name, s.filters FROM segments s
-             JOIN datasets d ON d.signature = s.signature WHERE d.id = ? ORDER BY s.id",
+             JOIN datasets d ON d.signature = s.signature JOIN uploads u ON u.id = d.upload_id
+             WHERE d.id = ? AND u.user_id = ? AND s.user_id = u.user_id ORDER BY s.id",
         )
         .bind(dataset_id)
+        .bind(self.user)
         .fetch_all(&self.pool)
         .await?;
         Ok(rows.into_iter().map(|(id, name, Json(filters))| Segment { id, name, filters }).collect())
@@ -222,11 +261,14 @@ impl Store {
         let mut tx = self.pool.begin().await?;
         for (name, filters) in segments {
             let added = sqlx::query(
-                "INSERT INTO segments (signature, name, filters) SELECT signature, ?, ? FROM datasets WHERE id = ?",
+                "INSERT INTO segments (signature, name, filters, user_id)
+                 SELECT d.signature, ?, ?, u.user_id FROM datasets d JOIN uploads u ON u.id = d.upload_id
+                 WHERE d.id = ? AND u.user_id = ?",
             )
             .bind(clip(name))
             .bind(Json(filters))
             .bind(dataset_id)
+            .bind(self.user)
             .execute(&mut *tx)
             .await?;
             if added.rows_affected() == 0 {
@@ -238,24 +280,33 @@ impl Store {
     }
 
     pub async fn rename_segment(&self, id: u64, name: &str) -> Result<()> {
-        let renamed = sqlx::query("UPDATE segments SET name = ? WHERE id = ?")
+        let renamed = sqlx::query("UPDATE segments SET name = ? WHERE id = ? AND user_id = ?")
             .bind(clip(name))
             .bind(id)
+            .bind(self.user)
             .execute(&self.pool)
             .await?;
         if renamed.rows_affected() == 0 { Err(AppError::NotFound) } else { Ok(()) }
     }
 
     pub async fn remove_segment(&self, id: u64) -> Result<()> {
-        sqlx::query("DELETE FROM segments WHERE id = ?").bind(id).execute(&self.pool).await?;
+        sqlx::query("DELETE FROM segments WHERE id = ? AND user_id = ?")
+            .bind(id)
+            .bind(self.user)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
     pub async fn clear_segments(&self, dataset_id: u64) -> Result<()> {
-        sqlx::query("DELETE s FROM segments s JOIN datasets d ON d.signature = s.signature WHERE d.id = ?")
-            .bind(dataset_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "DELETE s FROM segments s JOIN datasets d ON d.signature = s.signature JOIN uploads u ON u.id = d.upload_id
+             WHERE d.id = ? AND u.user_id = ? AND s.user_id = u.user_id",
+        )
+        .bind(dataset_id)
+        .bind(self.user)
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
 }

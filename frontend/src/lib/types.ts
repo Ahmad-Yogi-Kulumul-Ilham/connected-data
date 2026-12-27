@@ -1,3 +1,15 @@
+export interface User {
+  id: number
+  name: string
+  admin: boolean
+}
+
+export interface Session {
+  user: User | null
+  /** Belum ada akun sama sekali. */
+  setup: boolean
+}
+
 export type Cell = string | number | null
 
 export type ColumnType = 'category' | 'date' | 'number' | 'text'

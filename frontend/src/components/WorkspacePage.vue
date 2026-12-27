@@ -164,6 +164,7 @@ function openSegment(segment: Segment) {
           {{ label }}
         </button>
       </div>
+      <slot name="account" />
     </header>
     <FilterBar v-model="filters" :dataset="dataset" />
     <SegmentBar

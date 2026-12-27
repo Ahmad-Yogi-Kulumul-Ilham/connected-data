@@ -9,7 +9,7 @@ produk, lokasi, atau data lain yang polanya mirip dan saling terhubung.
 | ----------- | -------------------------------------------------------- |
 | `frontend/` | Vue 3 + TypeScript (Vite). Tampilan dan gambar graf.     |
 | `backend/`  | Rust (Axum + SQLx). Membaca file, menyaring, menghitung. |
-| Database    | MySQL 8.4. Menyimpan file, tipe kolom, dan segmen.       |
+| Database    | MySQL 8.4. Menyimpan akun, file, tipe kolom, dan segmen. |
 
 ## Menjalankan
 
@@ -42,9 +42,27 @@ npm install
 npm run dev
 ```
 
-Buka alamat yang muncul di terminal. Belum punya file? Klik **Coba data contoh**.
+Buka alamat yang muncul di terminal, lalu buat akun pertama. Belum punya file? Klik **Coba data contoh**.
+
+### Buka dari komputer lain
+
+Buat akun pertama dulu dari komputer ini. Setelah itu:
+
+1. Build tampilannya: `cd frontend && npm run build`
+2. Isi `BIND_ADDRESS=0.0.0.0:8080` di `backend/.env`, lalu jalankan ulang backend. Izinkan kalau Windows Firewall
+   bertanya, cukup untuk jaringan privat.
+3. Dari komputer lain di jaringan yang sama, buka `http://ALAMAT-IP-KOMPUTER-INI:8080`. Alamat IP-nya bisa dilihat
+   dengan `ipconfig`.
+
+Akun untuk orang lain dibuat dari menu akun di kanan atas. Baca juga bagian [Keamanan](#keamanan).
 
 ## Fitur
+
+### Akun
+
+Admin membuat akun untuk orang lain dan memberikan password awalnya. File dan segmen tiap akun terpisah.
+
+![Dialog akun dengan password awal untuk akun baru](docs/gambar/akun.png)
 
 ### Upload Excel dan CSV
 
@@ -144,8 +162,23 @@ Tiap titik memilih maksimal 3 hubungan terkuatnya. Kemiripan menunjukkan pola ya
 
 ## Keamanan
 
-Aplikasi ini **belum punya login**. Backend dan MySQL hanya bisa dibuka dari komputer yang sama, jadi jangan ubah
-`BIND_ADDRESS` ke alamat jaringan sebelum ada login. File Excel/CSV dan `.env` sudah masuk `.gitignore`.
+- Semua data butuh login, dan tiap akun hanya melihat file dan segmennya sendiri. Admin juga begitu, tapi admin bisa
+  membuatkan password baru atau menghapus akun lain.
+- Password disimpan sebagai hash Argon2id. Setelah 5 kali salah, percobaan berikutnya harus menunggu 30 detik.
+- Sesi berlaku 30 hari. Mengganti password mengeluarkan akun itu dari perangkat lain.
+- Backend menolak dibuka ke jaringan selama belum ada akun. MySQL tetap hanya bisa dibuka dari komputer yang sama.
+- File Excel/CSV dan `.env` tidak ikut ter-commit karena ada di `.gitignore`.
+
+Lewat `http://`, password dan data **tidak dienkripsi** di jaringan. Pakai hanya di jaringan yang kamu percaya, seperti
+WiFi rumah atau kantor. Kalau mau dibuka dari internet, pasang HTTPS di depannya (misalnya dengan Caddy) dan isi
+`COOKIE_SECURE=1` di `backend/.env`.
+
+Admin lupa password? Jalankan ini di komputer yang menjalankan backend:
+
+```bash
+cd backend
+cargo run --release -- atur-ulang-password NAMA_AKUN
+```
 
 ## Perintah lain
 

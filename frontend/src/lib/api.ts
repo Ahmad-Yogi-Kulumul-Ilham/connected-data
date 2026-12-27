@@ -1,10 +1,14 @@
 import type { PeriodPair } from './periods'
 import type {
   ColumnType, Cell, Compared, Dataset, Filters, Graph, GraphRequest, Measure, PeriodReport, Places, RowsRequest, Segment,
-  Summary, Upload,
+  Session, Summary, Upload, User,
 } from './types'
 
 const OFFLINE = 'Server tidak bisa dihubungi. Pastikan backend sudah jalan, lalu coba lagi.'
+
+let signedOut = () => {}
+/** Dipanggil saat server menolak karena sesinya sudah berakhir. */
+export const onSignedOut = (action: () => void) => void (signedOut = action)
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response
@@ -15,6 +19,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
     throw new Error(OFFLINE)
   }
   if (response.ok) return response
+  if (response.status === 401) signedOut()
   const body = (await response.json().catch(() => null)) as { error?: string } | null
   throw new Error(body?.error ?? OFFLINE)
 }
@@ -25,7 +30,22 @@ function json(method: string, body: unknown, signal?: AbortSignal): RequestInit 
 
 const read = async <T>(path: string, init?: RequestInit) => (await (await request(path, init)).json()) as T
 
+interface Credentials {
+  name: string
+  password: string
+}
+
 export const api = {
+  session: () => read<Session>('/session'),
+  setup: (body: Credentials) => read<User>('/setup', json('POST', body)),
+  login: (body: Credentials) => read<User>('/session', json('POST', body)),
+  logout: () => request('/session', { method: 'DELETE' }),
+  changePassword: (body: { current: string; next: string }) => request('/password', json('PUT', body)),
+  users: () => read<User[]>('/users'),
+  addUser: (name: string) => read<{ password: string }>('/users', json('POST', { name })),
+  resetPassword: (id: number) => read<{ password: string }>(`/users/${id}/password`, { method: 'POST' }),
+  removeUser: (id: number) => request(`/users/${id}`, { method: 'DELETE' }),
+
   uploads: () => read<Upload[]>('/uploads'),
   upload(file: File) {
     const body = new FormData()
