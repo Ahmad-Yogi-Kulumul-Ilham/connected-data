@@ -50,7 +50,8 @@ export const api = {
     read<Compared[]>(`/datasets/${id}/compare`, json('POST', body, signal)),
   rows: (id: number, body: RowsRequest, signal?: AbortSignal) =>
     read<{ total: number; rows: Cell[][] }>(`/datasets/${id}/rows`, json('POST', body, signal)),
-  csv: async (id: number, body: RowsRequest) => (await request(`/datasets/${id}/csv`, json('POST', body))).blob(),
+  download: async (id: number, format: 'xlsx' | 'csv', body: RowsRequest) =>
+    (await request(`/datasets/${id}/${format}`, json('POST', body))).blob(),
 
   segments: (id: number) => read<Segment[]>(`/datasets/${id}/segments`),
   addSegment: (id: number, body: { name: string; filters: Filters }) =>

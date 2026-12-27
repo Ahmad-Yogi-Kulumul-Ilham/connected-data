@@ -102,7 +102,7 @@ untuk semua file dengan nama kolom yang sama.
 
 ### Tabel dan unduhan
 
-Cari, urutkan, lalu unduh hasil filter sebagai CSV.
+Cari, urutkan, lalu unduh hasil filter sebagai Excel atau CSV. Di Excel, tanggal dan angka tetap bisa dihitung.
 
 ![Tabel data yang sudah difilter](docs/gambar/tabel.png)
 

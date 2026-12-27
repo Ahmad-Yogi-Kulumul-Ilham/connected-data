@@ -4,6 +4,8 @@
 //! `cargo test -- --include-ignored`
 
 use crate::api::router;
+use crate::cell::Cell;
+use crate::parse::parse_file;
 use crate::store::Store;
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -110,6 +112,25 @@ async fn filter_ringkasan_dan_tabel_selalu_sama(pool: MySqlPool) {
     let rows = app.post(&format!("/api/datasets/{id}/rows"), json!({ "filters": filters })).await.ok();
     assert_eq!((summary["amount"].as_f64(), summary["rows"].as_u64()), (Some(185_000.0), Some(4)));
     assert_eq!(rows["total"], 4);
+}
+
+#[sqlx::test]
+#[ignore = "butuh MySQL"]
+async fn unduhan_mengikuti_filter_dan_urutan(pool: MySqlPool) {
+    let app = App::new(pool);
+    let id = app.dataset().await;
+    let query = json!({
+        "filters": { "Kota": { "kind": "in", "values": ["Medan"] } },
+        "sort": { "column": "Omzet", "down": false }
+    });
+    let csv = app.post(&format!("/api/datasets/{id}/csv"), query.clone()).await;
+    let csv = String::from_utf8(csv.bytes).unwrap();
+    assert_eq!(csv.lines().nth(1), Some("2025-02-14,Sampo,Medan,5000"));
+
+    let xlsx = app.post(&format!("/api/datasets/{id}/xlsx"), query).await;
+    let sheets = parse_file("unduhan.xlsx", xlsx.bytes).unwrap();
+    assert_eq!(sheets[0].table.rows.len(), 4);
+    assert_eq!(sheets[0].table.rows[0], ["2025-02-14".into(), "Sampo".into(), "Medan".into(), Cell::Number(5000.0)]);
 }
 
 #[sqlx::test]
