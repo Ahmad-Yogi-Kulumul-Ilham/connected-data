@@ -85,6 +85,13 @@ Saring per tanggal, produk, lokasi, angka, atau kolom lain. Graf, ringkasan, dan
 
 ![Filter kota dengan Jakarta dan Bandung terpilih](docs/gambar/filter.png)
 
+### Segmen dan perbandingannya
+
+Simpan kombinasi filter sebagai segmen, atau buat otomatis satu segmen untuk tiap nilai di sebuah kolom. Segmen berlaku
+untuk semua file dengan nama kolom yang sama.
+
+![Tabel perbandingan segmen per wilayah](docs/gambar/bandingkan-segmen.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
