@@ -10,6 +10,7 @@ mod export;
 mod filter;
 mod graph;
 mod measure;
+mod merge;
 mod numbers;
 mod parse;
 mod sample;
