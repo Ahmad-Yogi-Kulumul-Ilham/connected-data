@@ -3,13 +3,39 @@
 Seperti [Connected Papers](https://www.connectedpapers.com), tapi untuk data Excel / CSV. Upload file, lalu lihat
 produk, lokasi, atau data lain yang polanya mirip dan saling terhubung.
 
-File diproses di browser dan tidak dikirim ke server.
+| Folder      | Isi                                                      |
+| ----------- | -------------------------------------------------------- |
+| `frontend/` | Vue 3 + TypeScript (Vite). Tampilan dan gambar graf.     |
+| `backend/`  | Rust (Axum + SQLx). Membaca file, menyaring, menghitung. |
+| Database    | MySQL 8.4. Menyimpan file, tipe kolom, dan segmen.       |
 
 ## Menjalankan
 
-Butuh Node.js 22.12 atau lebih baru.
+Butuh [Rust](https://rustup.rs) 1.94+ dan [Node.js](https://nodejs.org) 22.12+. Di Windows, Rust juga butuh
+Visual Studio Build Tools (C++).
+
+**1. MySQL.** Di Windows, skrip ini mengunduh MySQL portabel, membuat database, dan mengisi `backend/.env`:
 
 ```bash
+powershell -ExecutionPolicy Bypass -File backend/scripts/mysql.ps1
+```
+
+Jalankan lagi setiap laptop baru dinyalakan. Untuk mematikan, tambahkan `stop` di belakangnya.
+
+Sudah punya MySQL 8 sendiri? Buat database kosong, salin `backend/.env.example` jadi `backend/.env`, lalu isi
+`DATABASE_URL`. Tabel dibuat otomatis saat backend pertama kali jalan.
+
+**2. Backend**, di terminal pertama. Kompilasi pertama butuh beberapa menit.
+
+```bash
+cd backend
+cargo run --release
+```
+
+**3. Frontend**, di terminal kedua:
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
@@ -17,14 +43,6 @@ npm run dev
 Buka alamat yang muncul di terminal. Belum punya file? Klik **Coba data contoh**.
 
 ## Fitur
-
-- **Upload** `.xlsx`, `.xls`, dan `.csv`. Judul laporan di atas header dilewati, dan sheet bisa dipilih.
-- **Tipe kolom otomatis**, termasuk angka `1.234.567,89` dan tanggal `31/12/2025`. Bisa diubah manual.
-- **Filter** per tanggal, produk, lokasi, dan kolom lain.
-- **Segmen**: simpan kombinasi filter, atau buat otomatis satu segmen untuk tiap nilai di sebuah kolom.
-- **Graf kemiripan**: titik terhubung kalau polanya mirip, lengkap dengan alasannya.
-- **Graf hubungan**: menghubungkan nilai dari kolom berbeda yang muncul di baris yang sama.
-- **Bandingkan segmen**, lihat tabel, dan unduh hasil filter sebagai CSV.
 
 ## Cara membaca graf kemiripan
 
@@ -34,14 +52,14 @@ misalnya sama-sama lebih laku di Medan dibanding rata-rata.
 
 Tiap titik memilih maksimal 3 hubungan terkuatnya. Kemiripan menunjukkan pola yang sama, bukan sebab-akibat.
 
-## Penyimpanan
+## Keamanan
 
-Hanya definisi segmen yang disimpan, di `localStorage` browser. Isi file tidak disimpan, jadi perlu di-upload lagi
-setelah halaman dimuat ulang. Segmen muncul kembali untuk file dengan nama kolom yang sama.
+Aplikasi ini **belum punya login**. Backend dan MySQL hanya bisa dibuka dari komputer yang sama, jadi jangan ubah
+`BIND_ADDRESS` ke alamat jaringan sebelum ada login. File Excel/CSV dan `.env` sudah masuk `.gitignore`.
 
 ## Perintah lain
 
 ```bash
-npm test         # jalankan test
-npm run build    # hasil siap pasang di folder dist
+cd backend && cargo test && cargo clippy
+cd frontend && npm test && npm run build
 ```
