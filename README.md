@@ -72,6 +72,13 @@ dijadikan segmen.
 
 ![Panel detail Kopi Susu dengan daftar produk yang paling mirip](docs/gambar/detail-titik.png)
 
+### Graf hubungan
+
+Menghubungkan nilai dari kolom berbeda yang muncul di baris yang sama, misalnya produk dengan kota. Bisa sampai tiga
+kolom sekaligus.
+
+![Graf yang menghubungkan produk dengan kota](docs/gambar/graf-hubungan.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
