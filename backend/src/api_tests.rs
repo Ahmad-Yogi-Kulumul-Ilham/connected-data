@@ -153,6 +153,35 @@ async fn segmen_dipakai_bersama_file_berkolom_sama(pool: MySqlPool) {
 
 #[sqlx::test]
 #[ignore = "butuh MySQL"]
+async fn gabung_dua_file(pool: MySqlPool) {
+    let app = App::new(pool);
+    let first = app.dataset().await;
+    let march = "Tanggal;Produk;Kota;Omzet\n01/03/2025;Kopi;Medan;70.000\n";
+    let second = app.upload("maret.csv", march).await.ok()["sheets"][0]["id"].as_u64().unwrap();
+    app.call("PUT", &format!("/api/datasets/{first}/columns/1"), json!({ "type": "text" })).await.ok();
+    let filters = json!({ "Kota": { "kind": "in", "values": ["Medan"] } });
+    app.post(&format!("/api/datasets/{first}/segments"), json!({ "name": "Medan", "filters": filters })).await.ok();
+
+    let merged = app.post("/api/uploads/merge", json!({ "name": "Q1", "datasets": [first, second] })).await.ok();
+    assert_eq!((&merged["fileName"], &merged["sheets"][0]["rowCount"]), (&json!("Q1"), &json!(9)));
+    assert_eq!(merged["sheets"][0]["columns"], json!(["Tanggal", "Produk", "Kota", "Omzet", "Asal file"]));
+
+    let id = &merged["sheets"][0]["id"];
+    let info = app.get(&format!("/api/datasets/{id}")).await.ok();
+    assert_eq!(info["columns"][1]["type"], "text");
+    assert_eq!(info["columns"][0]["bounds"], json!(["2025-01-01", "2025-03-01"]));
+    let compare = json!({ "measure": omzet(), "top": "Asal file" });
+    let compared = app.post(&format!("/api/datasets/{id}/compare"), compare).await.ok();
+    assert_eq!(compared[0]["amount"], 255_000.0);
+    assert_eq!(compared[0]["top"][1], json!({ "name": "maret", "amount": 70_000.0 }));
+
+    let other = app.upload("lain.csv", "Nama;Umur\nBudi;30\n").await.ok()["sheets"][0]["id"].clone();
+    let wrong = app.post("/api/uploads/merge", json!({ "name": "X", "datasets": [first, other] })).await;
+    assert_eq!(wrong.status, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test]
+#[ignore = "butuh MySQL"]
 async fn ganti_nama_segmen(pool: MySqlPool) {
     let app = App::new(pool);
     let id = app.dataset().await;
