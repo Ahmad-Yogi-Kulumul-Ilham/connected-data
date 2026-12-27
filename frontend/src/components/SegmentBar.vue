@@ -84,7 +84,7 @@ function clear(close: () => void) {
         :title="
           segment.usable
             ? describeFilters(segment.filters)
-            : 'Tipe kolomnya berubah, jadi segmen ini tidak bisa dipakai.'
+            : 'Kolomnya tidak ada atau tipenya berubah, jadi segmen ini tidak bisa dipakai.'
         "
         @click="filters = segment.filters"
       >
