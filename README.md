@@ -92,6 +92,12 @@ untuk semua file dengan nama kolom yang sama.
 
 ![Tabel perbandingan segmen per wilayah](docs/gambar/bandingkan-segmen.png)
 
+### Tabel dan unduhan
+
+Cari, urutkan, lalu unduh hasil filter sebagai CSV.
+
+![Tabel data yang sudah difilter](docs/gambar/tabel.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
