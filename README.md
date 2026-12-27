@@ -107,6 +107,13 @@ bisa diganti namanya, dan berlaku untuk semua file dengan nama kolom yang sama.
 
 ![Tabel perbandingan segmen per wilayah](docs/gambar/bandingkan-segmen.png)
 
+### Bandingkan dua periode
+
+Bulan terakhir dengan bulan sebelumnya, dengan tahun lalu, per triwulan, atau tanggal pilihan sendiri. Kelihatan apa
+yang paling banyak naik dan turun. Bulan yang belum penuh dibandingkan sampai tanggal yang sama.
+
+![Perubahan penjualan tiap produk dari November ke Desember](docs/gambar/bandingkan-periode.png)
+
 ### Tabel dan unduhan
 
 Cari, urutkan, lalu unduh hasil filter sebagai Excel atau CSV. Di Excel, tanggal dan angka tetap bisa dihitung.
