@@ -98,6 +98,12 @@ Cari, urutkan, lalu unduh hasil filter sebagai CSV.
 
 ![Tabel data yang sudah difilter](docs/gambar/tabel.png)
 
+### Mode gelap
+
+Mengikuti pengaturan perangkat.
+
+![Tampilan graf dalam mode gelap](docs/gambar/mode-gelap.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
