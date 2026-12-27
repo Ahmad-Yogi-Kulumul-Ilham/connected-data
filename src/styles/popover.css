@@ -1,0 +1,103 @@
+.popover {
+  position: relative;
+}
+
+.popover .button {
+  max-width: 280px;
+}
+
+.button.active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.caret {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+.popover-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 10px;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+}
+
+.options {
+  max-height: 260px;
+  margin: 0 -6px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--wash);
+}
+
+.option > .truncate {
+  flex: 1;
+}
+
+.option .count {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.option .check {
+  width: 16px;
+  font-weight: 700;
+}
+
+.popover-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--grid);
+}
+
+.range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.range label {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.range .input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+}
