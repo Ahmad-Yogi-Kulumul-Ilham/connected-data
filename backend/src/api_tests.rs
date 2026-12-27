@@ -153,6 +153,22 @@ async fn segmen_dipakai_bersama_file_berkolom_sama(pool: MySqlPool) {
 
 #[sqlx::test]
 #[ignore = "butuh MySQL"]
+async fn bandingkan_dua_bulan(pool: MySqlPool) {
+    let app = App::new(pool);
+    let id = app.dataset().await;
+    let query = json!({
+        "filters": {}, "measure": omzet(), "dimension": "Kota",
+        "current": { "from": "2025-02-01", "to": "2025-02-14" },
+        "previous": { "from": "2025-01-01", "to": "2025-01-14" }
+    });
+    let report = app.post(&format!("/api/datasets/{id}/periods"), query).await.ok();
+    assert_eq!((&report["current"]["amount"], &report["previous"]["amount"]), (&json!(200_000.0), &json!(200_000.0)));
+    assert_eq!(report["changes"][0], json!({ "name": "Medan", "current": 15_000.0, "previous": 170_000.0 }));
+    assert_eq!(report["totalChanges"], 2);
+}
+
+#[sqlx::test]
+#[ignore = "butuh MySQL"]
 async fn gabung_dua_file(pool: MySqlPool) {
     let app = App::new(pool);
     let first = app.dataset().await;

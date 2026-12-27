@@ -8,6 +8,7 @@ use crate::filter::{Filters, filters_fit};
 use crate::graph::basis_candidates;
 use crate::merge::{Part, merge};
 use crate::parse::{Sheet, parse_file};
+use crate::period::PeriodQuery;
 use crate::sample::sample_table;
 use crate::store::{Segment, SheetInfo, Store, Upload};
 use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
@@ -32,6 +33,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/datasets/{id}/graph", post(graph))
         .route("/api/datasets/{id}/summary", post(summary))
         .route("/api/datasets/{id}/compare", post(compare))
+        .route("/api/datasets/{id}/periods", post(periods))
         .route("/api/datasets/{id}/rows", post(rows))
         .route("/api/datasets/{id}/csv", post(csv))
         .route("/api/datasets/{id}/xlsx", post(xlsx))
@@ -194,6 +196,14 @@ async fn compare(
 ) -> Result<impl IntoResponse> {
     let segments = store.segments(id).await?;
     analyse(&store, id, move |data| q.run(data, &segments)).await
+}
+
+async fn periods(
+    State(store): State<Store>,
+    Path(id): Path<u64>,
+    Json(q): Json<PeriodQuery>,
+) -> Result<impl IntoResponse> {
+    analyse(&store, id, move |data| q.run(data)).await
 }
 
 async fn rows(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {

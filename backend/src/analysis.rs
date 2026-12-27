@@ -17,7 +17,7 @@ pub struct MeasureInput {
     agg: Agg,
 }
 
-fn invalid(message: &str) -> AppError {
+pub fn invalid(message: &str) -> AppError {
     AppError::Invalid(message.into())
 }
 
@@ -27,18 +27,18 @@ fn column<'a>(data: &'a Dataset, name: &str, kind: ColumnType) -> Result<&'a Col
         .ok_or_else(|| AppError::Invalid(format!("Kolom “{name}” tidak ada atau tipenya sudah berubah.")))
 }
 
-fn category<'a>(data: &'a Dataset, name: &str) -> Result<&'a Column> {
+pub fn category<'a>(data: &'a Dataset, name: &str) -> Result<&'a Column> {
     column(data, name, ColumnType::Category)
 }
 
 impl MeasureInput {
-    fn resolve(&self, data: &Dataset) -> Result<Measure> {
+    pub fn resolve(&self, data: &Dataset) -> Result<Measure> {
         let column = self.column.as_deref().map(|name| column(data, name, ColumnType::Number)).transpose()?;
         Ok(Measure { column: column.map(|c| c.index), agg: self.agg })
     }
 }
 
-fn filtered(data: &Dataset, filters: &Filters) -> Result<Vec<usize>> {
+pub fn filtered(data: &Dataset, filters: &Filters) -> Result<Vec<usize>> {
     if !filters_fit(data, filters) {
         return Err(invalid("Filter ini tidak cocok dengan kolom di data."));
     }

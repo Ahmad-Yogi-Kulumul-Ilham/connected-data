@@ -112,6 +112,20 @@ export interface Compared {
   top: Ranked[]
 }
 
+export interface PeriodTotal {
+  rows: number
+  amount: number
+}
+
+export interface PeriodReport {
+  current: PeriodTotal
+  previous: PeriodTotal
+  /** Dari perubahan terbesar, naik maupun turun. */
+  changes: { name: string; current: number; previous: number }[]
+  /** Jumlah nilai sebelum dipotong. */
+  totalChanges: number
+}
+
 export interface RowsRequest {
   filters: Filters
   search: string
