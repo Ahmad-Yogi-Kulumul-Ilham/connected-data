@@ -65,6 +65,13 @@ tanggal.
 
 ![Graf produk yang saling terhubung karena pola penjualannya mirip](docs/gambar/graf-kemiripan.png)
 
+### Detail dan alasannya
+
+Klik sebuah titik untuk melihat total, tren, dan yang paling mirip beserta alasannya. Kelompok yang mirip bisa langsung
+dijadikan segmen.
+
+![Panel detail Kopi Susu dengan daftar produk yang paling mirip](docs/gambar/detail-titik.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
