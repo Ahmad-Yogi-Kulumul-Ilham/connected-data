@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api } from '../lib/api'
+import { saveFile, withoutExtension } from '../lib/download'
 import { formatDate, formatNumber } from '../lib/format'
 import type { Cell, Column, Dataset, Filters, RowsRequest } from '../lib/types'
 import { messageOf, useQuery } from '../lib/useQuery'
@@ -45,12 +46,8 @@ const ARROWS = { none: '', ascending: ' ↑', descending: ' ↓' }
 async function download() {
   failure.value = null
   try {
-    const url = URL.createObjectURL(await api.csv(props.dataset.id, request.value))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${props.dataset.fileName.replace(/\.[^.]+$/, '')} - terfilter.csv`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const content = await api.csv(props.dataset.id, request.value)
+    saveFile(content, `${withoutExtension(props.dataset.fileName)} - terfilter.csv`)
   } catch (cause) {
     failure.value = messageOf(cause)
   }
