@@ -3,6 +3,7 @@ mod dataset;
 mod dates;
 mod error;
 mod numbers;
+mod parse;
 
 use sqlx::mysql::MySqlPoolOptions;
 use std::env;
