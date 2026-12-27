@@ -1,5 +1,7 @@
+import type { PeriodPair } from './periods'
 import type {
-  Cell, ColumnType, Compared, Dataset, Filters, Graph, GraphRequest, Measure, RowsRequest, Segment, Summary, Upload,
+  ColumnType, Cell, Compared, Dataset, Filters, Graph, GraphRequest, Measure, PeriodReport, RowsRequest, Segment, Summary,
+  Upload,
 } from './types'
 
 const OFFLINE = 'Server tidak bisa dihubungi. Pastikan backend sudah jalan, lalu coba lagi.'
@@ -50,6 +52,11 @@ export const api = {
   ) => read<Summary>(`/datasets/${id}/summary`, json('POST', body, signal)),
   compare: (id: number, body: { measure: Measure; top: string | null }, signal?: AbortSignal) =>
     read<Compared[]>(`/datasets/${id}/compare`, json('POST', body, signal)),
+  periods: (
+    id: number,
+    body: { filters: Filters; measure: Measure; dimension: string | null } & PeriodPair,
+    signal?: AbortSignal,
+  ) => read<PeriodReport>(`/datasets/${id}/periods`, json('POST', body, signal)),
   rows: (id: number, body: RowsRequest, signal?: AbortSignal) =>
     read<{ total: number; rows: Cell[][] }>(`/datasets/${id}/rows`, json('POST', body, signal)),
   download: async (id: number, format: 'xlsx' | 'csv', body: RowsRequest) =>
