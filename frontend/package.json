@@ -1,34 +1,29 @@
 {
-  "name": "connected-data",
+  "name": "connected-data-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "d3-force": "^3.0.1",
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",
-    "papaparse": "^5.7.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@types/d3-force": "^3.0.10",
     "@types/d3-selection": "^3.0.14",
     "@types/d3-zoom": "^3.0.9",
-    "@types/papaparse": "^5.5.3",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.4.0",
-    "typescript": "^7.1.2",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^6.0.3",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
   }
 }

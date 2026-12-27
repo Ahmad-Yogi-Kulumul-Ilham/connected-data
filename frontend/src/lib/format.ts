@@ -10,3 +10,6 @@ export const formatPercent = (n: number) => percent.format(n)
 export const formatDate = (iso: string) => day.format(new Date(iso))
 export const formatMonth = (key: string) => month.format(new Date(`${key}-01`))
 export const formatEpochDay = (n: number) => month.format(new Date(n * 86_400_000))
+
+const time = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+export const formatTime = (iso: string) => time.format(new Date(iso))

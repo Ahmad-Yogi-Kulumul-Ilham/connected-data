@@ -1,17 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { onBeforeUnmount, onMounted, reactive, useTemplateRef } from 'vue'
 
-export function useSize<T extends Element>() {
-  const ref = useRef<T>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      setSize({ width, height })
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, size] as const
+/** Ukuran elemen dengan `ref` bernama `name` di template. */
+export function useSize(name: string) {
+  const element = useTemplateRef<HTMLElement>(name)
+  const size = reactive({ width: 0, height: 0 })
+  const observer = new ResizeObserver(([entry]) => {
+    size.width = entry.contentRect.width
+    size.height = entry.contentRect.height
+  })
+  onMounted(() => element.value && observer.observe(element.value))
+  onBeforeUnmount(() => observer.disconnect())
+  return size
 }
