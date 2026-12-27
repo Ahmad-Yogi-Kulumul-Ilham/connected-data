@@ -3,6 +3,7 @@ mod dataset;
 mod dates;
 mod error;
 mod filter;
+mod measure;
 mod numbers;
 mod parse;
 
