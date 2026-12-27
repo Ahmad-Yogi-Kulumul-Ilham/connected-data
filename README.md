@@ -51,6 +51,13 @@ File tersimpan di MySQL, jadi bisa dibuka lagi kapan saja.
 
 ![Halaman awal dengan tombol pilih file dan daftar file tersimpan](docs/gambar/halaman-awal.png)
 
+### Tipe kolom otomatis
+
+Tanggal, angka, dan kategori ditebak dari isinya, termasuk `1.234.567,89` dan `31/12/2025`. Kalau keliru, bisa
+diubah manual. Sel yang tidak terbaca dilaporkan jumlahnya.
+
+![Dialog untuk mengubah tipe kolom](docs/gambar/tipe-kolom.png)
+
 ## Cara membaca graf kemiripan
 
 Misalnya titiknya adalah produk. Untuk tiap produk, aplikasi menghitung sebaran penjualannya di kota, channel, bulan,
