@@ -153,6 +153,18 @@ async fn segmen_dipakai_bersama_file_berkolom_sama(pool: MySqlPool) {
 
 #[sqlx::test]
 #[ignore = "butuh MySQL"]
+async fn letak_kota_di_peta(pool: MySqlPool) {
+    let app = App::new(pool);
+    let id = app.dataset().await;
+    let query = json!({ "filters": {}, "measure": omzet(), "column": null });
+    let found = app.post(&format!("/api/datasets/{id}/places"), query).await.ok();
+    assert_eq!((&found["column"], &found["total"]), (&json!("Kota"), &json!(2)));
+    assert_eq!(found["places"][0]["name"], "Solo");
+    assert!(found["places"].as_array().unwrap().iter().all(|p| p["at"][0].is_f64()));
+}
+
+#[sqlx::test]
+#[ignore = "butuh MySQL"]
 async fn bandingkan_dua_bulan(pool: MySqlPool) {
     let app = App::new(pool);
     let id = app.dataset().await;
