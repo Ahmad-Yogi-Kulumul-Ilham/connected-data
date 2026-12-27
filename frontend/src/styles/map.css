@@ -1,0 +1,73 @@
+.map-body {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+
+.map {
+  background: var(--page);
+}
+
+.map > svg {
+  cursor: grab;
+}
+
+.map-world {
+  pointer-events: none;
+}
+
+.map-land {
+  fill: var(--land);
+}
+
+.map-border {
+  fill: none;
+  stroke: var(--page);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-place {
+  fill: var(--series-1);
+  fill-opacity: 0.72;
+  stroke: var(--page);
+  stroke-width: 2;
+  outline: none;
+  cursor: pointer;
+}
+
+.map-place.on {
+  fill-opacity: 0.95;
+}
+
+.map-place.selected,
+.map-place:focus-visible {
+  fill-opacity: 0.95;
+  stroke: var(--ink);
+}
+
+.map-label {
+  font-size: 12px;
+  stroke-width: 3px;
+}
+
+.map-filter {
+  margin-top: 10px;
+}
+
+.map-list {
+  margin: 0 -6px;
+}
+
+.map-list .option[aria-pressed='true'] {
+  background: var(--accent-wash);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .map-body {
+    grid-template-columns: 1fr;
+  }
+
+  .map-body .detail {
+    order: 0;
+  }
+}

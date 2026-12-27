@@ -1,7 +1,7 @@
 import type { PeriodPair } from './periods'
 import type {
-  ColumnType, Cell, Compared, Dataset, Filters, Graph, GraphRequest, Measure, PeriodReport, RowsRequest, Segment, Summary,
-  Upload,
+  ColumnType, Cell, Compared, Dataset, Filters, Graph, GraphRequest, Measure, PeriodReport, Places, RowsRequest, Segment,
+  Summary, Upload,
 } from './types'
 
 const OFFLINE = 'Server tidak bisa dihubungi. Pastikan backend sudah jalan, lalu coba lagi.'
@@ -52,6 +52,11 @@ export const api = {
   ) => read<Summary>(`/datasets/${id}/summary`, json('POST', body, signal)),
   compare: (id: number, body: { measure: Measure; top: string | null }, signal?: AbortSignal) =>
     read<Compared[]>(`/datasets/${id}/compare`, json('POST', body, signal)),
+  places: (
+    id: number,
+    body: { filters: Filters; measure: Measure; column: string | null },
+    signal?: AbortSignal,
+  ) => read<Places | null>(`/datasets/${id}/places`, json('POST', body, signal)),
   periods: (
     id: number,
     body: { filters: Filters; measure: Measure; dimension: string | null } & PeriodPair,
