@@ -1,13 +1,12 @@
 import { expect, it } from 'vitest'
-import type { Graph } from './graph'
+import type { Graph } from './types'
 import { layout, radius } from './layout'
 
 const node = (id: string, amount: number) => ({ id, column: 'P', value: id, rows: 1, amount, day: null })
 const graph: Graph = {
   nodes: [node('a', 100), node('b', 90), node('c', 1), node('d', 0)],
-  edges: [{ source: 'a', target: 'b', strength: 0.9 }],
+  edges: [{ source: 'a', target: 'b', strength: 0.9, reasons: [] }],
   hidden: 0,
-  explain: () => [],
 }
 
 it('titik yang mirip berdekatan dan tidak bertumpuk', () => {

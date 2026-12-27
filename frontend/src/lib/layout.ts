@@ -1,5 +1,5 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force'
-import type { Graph } from './graph'
+import type { Graph } from './types'
 
 export interface Point {
   x: number
