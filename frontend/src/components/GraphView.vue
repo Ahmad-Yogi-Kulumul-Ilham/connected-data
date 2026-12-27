@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { api } from '../lib/api'
+import { formatCompact, formatEpochDay } from '../lib/format'
+import type { Dataset, Filters, GraphNode, GraphRequest, Measure } from '../lib/types'
+import { useQuery } from '../lib/useQuery'
+import '../styles/graph.css'
+import DetailPanel from './DetailPanel.vue'
+import GraphCanvas from './GraphCanvas.vue'
+import NodeList from './NodeList.vue'
+import PopoverMenu from './PopoverMenu.vue'
+
+const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)']
+/** Di bawah selisih ini semua titik praktis seumur, jadi warna lebih berguna untuk ukuran. */
+const MIN_DAY_SPREAD = 45
+
+const props = defineProps<{ dataset: Dataset; filters: Filters; measure: Measure; measureLabel: string }>()
+const emit = defineEmits<{
+  filter: [column: string, values: string[]]
+  group: [name: string, column: string, values: string[]]
+}>()
+
+const dims = computed(() => props.dataset.dimensions)
+const mode = ref<'similar' | 'related'>('similar')
+const chosen = ref(dims.value[0])
+const slots = ref([dims.value[0], dims.value[1] ?? '', ''])
+const excluded = reactive(new Set<string>())
+const limit = ref(40)
+const selected = ref<string | null>(null)
+const hovered = ref<string | null>(null)
+
+// Kolom bisa berhenti jadi kategori kalau tipenya diubah.
+const dimension = computed(() => (dims.value.includes(chosen.value) ? chosen.value : dims.value[0]))
+const candidates = computed(() => props.dataset.basis.filter((name) => name !== dimension.value))
+const basis = computed(() => candidates.value.filter((name) => !excluded.has(name)))
+const slotColumns = computed(() => slots.value.map((name) => (dims.value.includes(name) ? name : '')))
+
+const { data: graph, error, loading } = useQuery(
+  (): GraphRequest => {
+    const common = { filters: props.filters, measure: props.measure, limit: limit.value }
+    return mode.value === 'similar'
+      ? { ...common, mode: 'similar', dimension: dimension.value, basis: basis.value }
+      : { ...common, mode: 'related', dimensions: slotColumns.value.filter(Boolean) }
+  },
+  // Mode ikut disimpan bersama hasilnya supaya warna tidak salah selama graf baru dimuat.
+  async (body, signal) => ({ ...(await api.graph(props.dataset.id, body, signal)), mode: body.mode }),
+)
+
+const scale = computed(() => {
+  const nodes = graph.value?.nodes ?? []
+  const days = nodes.map((n) => n.day).filter((d) => d !== null)
+  const byDay = days.length > 0 && Math.max(...days) - Math.min(...days) >= MIN_DAY_SPREAD
+  const values = byDay ? days : nodes.map((n) => n.amount)
+  const [min, max] = [Math.min(...values), Math.max(...values)]
+  const show = byDay ? formatEpochDay : formatCompact
+  const ratio = (n: GraphNode) => (max > min ? (((byDay ? n.day : n.amount) ?? min) - min) / (max - min) : 0.5)
+  return { byDay, visible: max > min, from: show(min), to: show(max), ratio }
+})
+
+function colorOf(node: GraphNode): string {
+  if (graph.value?.mode === 'related') return SERIES[slots.value.indexOf(node.column)] ?? SERIES[0]
+  return `color-mix(in oklab, var(--seq-high) ${Math.round(scale.value.ratio(node) * 100)}%, var(--seq-low))`
+}
+
+const exists = (id: string | null) => (graph.value?.nodes.some((n) => n.id === id) ? id : null)
+const current = computed({ get: () => exists(selected.value), set: (id) => (selected.value = id) })
+const pointed = computed({ get: () => exists(hovered.value), set: (id) => (hovered.value = id) })
+
+const toggle = (name: string) => void (excluded.delete(name) || excluded.add(name))
+</script>
+
+<template>
+  <div class="graph-view">
+    <div class="graph-controls">
+      <div class="tabs" role="group" aria-label="Jenis graf">
+        <button :aria-pressed="mode === 'similar'" @click="mode = 'similar'">Kemiripan</button>
+        <button :aria-pressed="mode === 'related'" @click="mode = 'related'">Hubungan</button>
+      </div>
+      <template v-if="mode === 'similar'">
+        <label class="field">
+          Titik = tiap
+          <select class="select" :value="dimension" @change="chosen = ($event.target as HTMLSelectElement).value">
+            <option v-for="name in dims" :key="name">{{ name }}</option>
+          </select>
+        </label>
+        <PopoverMenu>
+          <template #label>Mirip dari: {{ basis.join(', ') || 'belum dipilih' }}</template>
+          <div class="options">
+            <label v-for="name in candidates" :key="name" class="option">
+              <input type="checkbox" :checked="!excluded.has(name)" @change="toggle(name)" />
+              <span class="truncate">{{ name === dataset.date ? `${name} (per bulan)` : name }}</span>
+            </label>
+          </div>
+        </PopoverMenu>
+      </template>
+      <template v-else>
+        <label v-for="(name, slot) in slotColumns" :key="slot" class="field">
+          <span class="dot" :style="{ background: SERIES[slot] }" />
+          <span class="visually-hidden">Kolom {{ slot + 1 }}</span>
+          <select
+            class="select"
+            :value="name"
+            @change="slots = slotColumns.with(slot, ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">Tidak dipakai</option>
+            <option v-for="d in dims.filter((d) => d === name || !slotColumns.includes(d))" :key="d">{{ d }}</option>
+          </select>
+        </label>
+      </template>
+      <label class="field">
+        Titik maks.
+        <select v-model.number="limit" class="select">
+          <option v-for="n in [20, 40, 80, 120]" :key="n">{{ n }}</option>
+        </select>
+      </label>
+    </div>
+    <p v-if="error" class="graph-error" role="alert">{{ error }}</p>
+    <div v-if="graph" class="graph-body">
+      <NodeList v-model:selected="current" :graph="graph" :color-of="colorOf" @hover="hovered = $event" />
+      <div class="graph-stage" :class="{ refreshing: loading }">
+        <GraphCanvas
+          v-model:selected="current"
+          v-model:hovered="pointed"
+          :graph="graph"
+          :color-of="colorOf"
+          :measure-label="measureLabel"
+        />
+        <div class="legend small">
+          <span>Ukuran: {{ measureLabel }}</span>
+          <span v-if="graph.mode === 'similar' && scale.visible" class="legend-scale">
+            {{ scale.byDay ? 'Rata-rata tanggal:' : `Warna: ${measureLabel}` }}
+            <span>{{ scale.from }}</span>
+            <span class="legend-ramp" />
+            <span>{{ scale.to }}</span>
+          </span>
+          <span>{{ graph.mode === 'similar' ? 'Garis: pola yang mirip' : 'Garis: muncul di baris yang sama' }}</span>
+        </div>
+        <p v-if="graph.nodes.length !== 1 && !graph.edges.length" class="canvas-note">
+          {{
+            graph.mode === 'similar'
+              ? 'Belum ada yang polanya mirip. Coba tambah kolom di “Mirip dari” atau longgarkan filter.'
+              : 'Belum ada hubungan. Pilih minimal dua kolom.'
+          }}
+        </p>
+      </div>
+      <DetailPanel
+        v-model:selected="current"
+        :dataset="dataset"
+        :filters="filters"
+        :graph="graph"
+        :mode="graph.mode"
+        :measure="measure"
+        :measure-label="measureLabel"
+        @filter="(column, values) => emit('filter', column, values)"
+        @group="(name, column, values) => emit('group', name, column, values)"
+      />
+    </div>
+  </div>
+</template>

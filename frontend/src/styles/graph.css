@@ -223,3 +223,8 @@
     border-top: 1px solid var(--grid);
   }
 }
+
+.graph-error {
+  padding: 12px 16px;
+  color: var(--danger);
+}
