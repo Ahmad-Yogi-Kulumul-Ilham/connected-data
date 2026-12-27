@@ -7,6 +7,7 @@ mod graph;
 mod measure;
 mod numbers;
 mod parse;
+mod sample;
 
 use sqlx::mysql::MySqlPoolOptions;
 use std::env;
