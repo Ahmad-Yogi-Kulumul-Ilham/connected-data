@@ -3,6 +3,7 @@
 use crate::analysis::{CompareQuery, GraphQuery, RowsQuery, SplitQuery, SummaryQuery, ValuesQuery};
 use crate::dataset::{Column, ColumnType, Dataset};
 use crate::error::{AppError, Result};
+use crate::export;
 use crate::filter::{Filters, filters_fit};
 use crate::graph::basis_candidates;
 use crate::parse::{Sheet, parse_file};
@@ -31,6 +32,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/datasets/{id}/compare", post(compare))
         .route("/api/datasets/{id}/rows", post(rows))
         .route("/api/datasets/{id}/csv", post(csv))
+        .route("/api/datasets/{id}/xlsx", post(xlsx))
         .route("/api/datasets/{id}/segments", get(segments).post(add_segment).delete(clear_segments))
         .route("/api/datasets/{id}/segments/split", post(split))
         .route("/api/segments/{id}", delete(remove_segment))
@@ -170,8 +172,16 @@ async fn rows(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<Row
 
 async fn csv(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
     let data = store.dataset(id).await?;
-    let bytes = heavy(move || q.csv(&data)).await?;
+    let bytes = heavy(move || export::csv(&data, &q.find(&data)?)).await?;
     Ok(([(header::CONTENT_TYPE, "text/csv; charset=utf-8")], bytes))
+}
+
+const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+async fn xlsx(State(store): State<Store>, Path(id): Path<u64>, Json(q): Json<RowsQuery>) -> Result<impl IntoResponse> {
+    let data = store.dataset(id).await?;
+    let bytes = heavy(move || export::xlsx(&data, &q.find(&data)?)).await?;
+    Ok(([(header::CONTENT_TYPE, XLSX)], bytes))
 }
 
 async fn segments(State(store): State<Store>, Path(id): Path<u64>) -> Result<Json<Vec<Segment>>> {

@@ -6,6 +6,7 @@ mod cell;
 mod dataset;
 mod dates;
 mod error;
+mod export;
 mod filter;
 mod graph;
 mod measure;

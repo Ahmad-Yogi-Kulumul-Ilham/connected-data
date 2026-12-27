@@ -272,7 +272,8 @@ pub struct RowsPage {
 pub const PAGE_SIZE: usize = 100;
 
 impl RowsQuery {
-    fn find(&self, data: &Dataset) -> Result<Vec<usize>> {
+    /// Semua baris yang cocok, sudah terurut.
+    pub fn find(&self, data: &Dataset) -> Result<Vec<usize>> {
         let mut rows = filtered(data, &self.filters)?;
         let search = self.search.trim().to_lowercase();
         if !search.is_empty() {
@@ -304,26 +305,6 @@ impl RowsQuery {
         let rows = found.iter().skip(self.page.saturating_mul(PAGE_SIZE)).take(PAGE_SIZE);
         Ok(RowsPage { total: found.len(), rows: rows.map(|&r| data.rows[r].clone()).collect() })
     }
-
-    pub fn csv(&self, data: &Dataset) -> Result<Vec<u8>> {
-        let failed = |e: csv::Error| AppError::Internal(e.to_string());
-        // BOM membuat Excel membaca huruf non-ASCII dengan benar.
-        let mut writer = csv::Writer::from_writer("\u{feff}".as_bytes().to_vec());
-        writer.write_record(data.columns.iter().map(|c| safe_text(&c.name))).map_err(failed)?;
-        for r in self.find(data)? {
-            let cells = data.rows[r].iter().map(|cell| match cell {
-                Cell::Text(s) => safe_text(s),
-                other => other.label(),
-            });
-            writer.write_record(cells).map_err(failed)?;
-        }
-        writer.into_inner().map_err(|e| AppError::Internal(e.to_string()))
-    }
-}
-
-/// Mencegah teks seperti `=HYPERLINK(...)` dijalankan saat CSV dibuka di Excel.
-fn safe_text(text: &str) -> String {
-    if text.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{text}") } else { text.to_owned() }
 }
 
 #[cfg(test)]
@@ -357,13 +338,6 @@ mod tests {
     fn filter_yang_tidak_cocok_ditolak() {
         let q: RowsQuery = query(r#"{"filters":{"Produk":{"kind":"in","values":["Kopi"]}}}"#);
         assert!(matches!(q.run(&data()), Err(AppError::Invalid(_))));
-    }
-
-    #[test]
-    fn csv_aman_dari_rumus() {
-        let data = Dataset::build(&table("Nama|Nilai\n=1+1|#-5\na,b|"), &[]);
-        let bytes = query::<RowsQuery>(r#"{"filters":{}}"#).csv(&data).unwrap();
-        assert_eq!(String::from_utf8(bytes).unwrap(), "\u{feff}Nama,Nilai\n'=1+1,-5\n\"a,b\",\n");
     }
 
     #[test]
