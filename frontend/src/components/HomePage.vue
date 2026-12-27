@@ -103,6 +103,7 @@ onMounted(async () => {
 
 <template>
   <main class="home">
+    <div class="home-account"><slot name="account" /></div>
     <div>
       <h1>Connected Data</h1>
       <p class="home-lead">Upload Excel atau CSV, lalu lihat produk, lokasi, dan data lain yang saling terhubung.</p>
