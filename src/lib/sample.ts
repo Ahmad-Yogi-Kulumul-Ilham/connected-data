@@ -18,6 +18,9 @@ const CHANNELS: [name: string, taste: [number, number, number]][] = [
   ['Gerai', [4, 5, 3]], ['GoFood', [4, 3, 1]], ['GrabFood', [3, 2, 1]], ['Marketplace', [1, 0.3, 4]],
 ]
 
+/** Menu baru, dengan hari pertama dijual dalam tahun itu. */
+const LAUNCHED: Record<string, number> = { 'Matcha Latte': 180, 'Rice Bowl': 220, Cookies: 150, 'Martabak Mini': 120 }
+
 export function sampleTable(rowCount = 2400): RawTable {
   let seed = 20250101
   const random = () => {
@@ -35,8 +38,9 @@ export function sampleTable(rowCount = 2400): RawTable {
     const [product, category, price, taste] = pick(PRODUCTS, ([, , p]) => 40000 / p)
     const [city, region] = pick(CITIES, (c) => c[2][taste])
     const [channel] = pick(CHANNELS, (c) => c[1][taste])
-    // Condongkan ke akhir periode supaya ada tren naik.
-    const day = Math.floor(Math.sqrt(random() * 0.9 + 0.1) * 365)
+    // Condong ke akhir periode supaya ada tren naik.
+    const first = LAUNCHED[product] ?? 0
+    const day = first + Math.floor(random() ** 0.8 * (365 - first))
     const quantity = 1 + Math.floor(random() * 12)
     const date = new Date(start + day * 86_400_000).toISOString().slice(0, 10)
     return [date, product, category, city, region, channel, quantity, quantity * price]
