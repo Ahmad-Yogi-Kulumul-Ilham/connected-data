@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+*.log
+.DS_Store
+.vscode
+
+# Jangan sampai data asli ikut ter-commit
+*.csv
+*.xls
+*.xlsx
