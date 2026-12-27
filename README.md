@@ -1,5 +1,7 @@
 # Connected Data
 
+[![Tes](https://github.com/Ahmad-Yogi-Kulumul-Ilham/connected-data/actions/workflows/tes.yml/badge.svg?branch=main)](https://github.com/Ahmad-Yogi-Kulumul-Ilham/connected-data/actions/workflows/tes.yml)
+
 Seperti [Connected Papers](https://www.connectedpapers.com), tapi untuk data Excel / CSV. Upload file, lalu lihat
 produk, lokasi, atau data lain yang polanya mirip dan saling terhubung.
 
@@ -123,3 +125,12 @@ Aplikasi ini **belum punya login**. Backend dan MySQL hanya bisa dibuka dari kom
 cd backend && cargo test && cargo clippy
 cd frontend && npm test && npm run build
 ```
+
+Tes API butuh akun MySQL yang boleh membuat database, dan membuat database terpisah untuk tiap tes:
+
+```bash
+cd backend
+DATABASE_URL=mysql://root:PASSWORD@127.0.0.1:3306/tes cargo test -- --include-ignored
+```
+
+Semua tes juga jalan otomatis di GitHub untuk setiap pull request.
