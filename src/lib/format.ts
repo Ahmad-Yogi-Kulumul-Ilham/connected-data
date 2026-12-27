@@ -1,0 +1,12 @@
+const compact = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
+const full = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 1 })
+const day = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const month = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+export const formatCompact = (n: number) => (Math.abs(n) < 10_000 ? full.format(n) : compact.format(n))
+export const formatNumber = (n: number) => full.format(n)
+export const formatPercent = (n: number) => percent.format(n)
+export const formatDate = (iso: string) => day.format(new Date(iso))
+export const formatMonth = (key: string) => month.format(new Date(`${key}-01`))
+export const formatEpochDay = (n: number) => month.format(new Date(n * 86_400_000))
