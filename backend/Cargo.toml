@@ -19,5 +19,8 @@ sha2 = "0.10"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "mysql", "macros", "migrate", "json", "chrono"] }
 tokio = { version = "1.55", features = ["macros", "net", "rt-multi-thread", "sync"] }
 
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
 [profile.dev]
 debug = "line-tables-only"
