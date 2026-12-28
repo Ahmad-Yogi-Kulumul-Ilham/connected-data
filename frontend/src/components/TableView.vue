@@ -5,6 +5,7 @@ import { saveFile, withoutExtension } from '../lib/download'
 import { formatDate, formatNumber } from '../lib/format'
 import type { Cell, Column, Dataset, Filters, RowsRequest } from '../lib/types'
 import { messageOf, useQuery } from '../lib/useQuery'
+import AppIcon from './AppIcon.vue'
 
 /** Sama dengan PAGE_SIZE di backend/src/analysis.rs. */
 const PAGE = 100
@@ -64,8 +65,12 @@ async function download(format: 'xlsx' | 'csv') {
       <input v-model="search" class="input" type="search" placeholder="Cari di semua kolom" aria-label="Cari di semua kolom" />
       <span v-if="data" class="muted">{{ formatNumber(data.total) }} baris</span>
       <span class="spacer" />
-      <button class="button" :disabled="preparing || !data?.total" @click="download('xlsx')">Unduh Excel</button>
-      <button class="button" :disabled="preparing || !data?.total" @click="download('csv')">Unduh CSV</button>
+      <button class="button" :disabled="preparing || !data?.total" @click="download('xlsx')">
+        <AppIcon name="download" />Unduh Excel
+      </button>
+      <button class="button" :disabled="preparing || !data?.total" @click="download('csv')">
+        <AppIcon name="download" />Unduh CSV
+      </button>
     </div>
     <p v-if="error ?? failure" class="invalid" role="alert">{{ error ?? failure }}</p>
     <div v-if="data" class="table-scroll" :class="{ refreshing: loading }">
