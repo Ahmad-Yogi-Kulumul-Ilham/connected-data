@@ -29,6 +29,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  font-family: var(--font-display);
   font-size: 17px;
   white-space: nowrap;
 }
@@ -131,7 +132,7 @@
   font-family: var(--font-display);
   font-size: 34px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
@@ -205,8 +206,21 @@
 }
 
 @media (max-width: 760px) {
-  .topbar .tabs {
+  /* Logo dan akun di baris pertama, file di baris kedua, lalu tampilan. */
+  .file,
+  .topbar > .field,
+  .topbar > .button {
     order: 1;
+  }
+
+  .file {
+    flex: 1;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .topbar .tabs {
+    order: 2;
     width: 100%;
   }
 
