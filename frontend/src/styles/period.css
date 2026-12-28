@@ -32,10 +32,15 @@
 }
 
 .tile {
-  padding: 12px 16px;
+  padding: 16px 20px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
+}
+
+.period th,
+.period td {
+  vertical-align: middle;
 }
 
 .change-bar {
