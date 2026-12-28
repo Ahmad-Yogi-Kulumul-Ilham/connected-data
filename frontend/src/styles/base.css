@@ -124,16 +124,29 @@ button:disabled {
   background: var(--accent-fill-hover);
 }
 
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .link {
   padding: 0;
   border: 0;
   background: none;
   color: var(--accent);
+  font-weight: 550;
   text-align: left;
 }
 
 .link:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .muted {
