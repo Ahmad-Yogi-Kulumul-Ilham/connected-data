@@ -1,35 +1,77 @@
 .login {
   display: grid;
-  place-content: center;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100vh;
-  padding: 24px;
+}
+
+.login-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 32px 48px 40px;
+  background: var(--brand-deep);
+  color: var(--brand-ink);
+}
+
+/* Logonya berlatar warna yang sama dengan panel ini. */
+.login-side .brand img {
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.login-side .art {
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+.login-pitch {
+  max-width: 20ch;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.7vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .login-form {
   display: grid;
-  gap: 14px;
+  gap: 16px;
+  place-self: center;
   width: min(360px, calc(100vw - 48px));
+  padding: 32px 0;
+}
+
+.login-form > img {
+  display: none;
 }
 
 .login-form h1 {
-  font-size: 26px;
+  font-size: 34px;
+}
+
+.login-form .input,
+.login-form .button {
+  min-height: 42px;
 }
 
 .login-form .button {
   justify-content: center;
+  margin-top: 4px;
 }
 
 .login-field {
   display: grid;
-  gap: 4px;
-  color: var(--ink-2);
+  gap: 6px;
   font-size: 13px;
+  font-weight: 550;
 }
 
 .login-field .input {
   width: 100%;
-  color: var(--ink);
   font-size: 14px;
+  font-weight: 400;
 }
 
 .account-form {
@@ -37,7 +79,7 @@
   flex-wrap: wrap;
   align-items: end;
   gap: 10px;
-  margin: 14px 0;
+  margin: 16px 0;
 }
 
 .account-form .login-field {
@@ -46,14 +88,14 @@
 }
 
 .columns h3 {
-  margin-top: 22px;
+  margin-top: 26px;
   font-size: 15px;
 }
 
 .issued {
   margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
   background: var(--accent-wash);
 }
 
@@ -72,9 +114,16 @@
   gap: 6px;
 }
 
-.home-account {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  text-align: left;
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-side {
+    display: none;
+  }
+
+  .login-form > img {
+    display: block;
+  }
 }

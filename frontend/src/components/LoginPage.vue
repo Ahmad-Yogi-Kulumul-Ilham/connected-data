@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import type { User } from '../lib/types'
 import { messageOf } from '../lib/useQuery'
 import '../styles/account.css'
+import NetworkArt from './NetworkArt.vue'
 
 /** `setup`: belum ada akun, jadi yang diisi adalah akun pertama. */
 const props = defineProps<{ setup: boolean }>()
@@ -31,6 +32,11 @@ async function submit() {
 
 <template>
   <main class="login">
+    <div class="login-side">
+      <p class="brand"><img src="/favicon.svg" alt="" /><strong>Connected Data</strong></p>
+      <NetworkArt />
+      <p class="login-pitch">Temukan pola yang saling terhubung di data Excel dan CSV.</p>
+    </div>
     <form class="login-form" @submit.prevent="submit">
       <img src="/favicon.svg" alt="" width="44" height="44" />
       <h1>{{ setup ? 'Buat akun pertama' : 'Masuk' }}</h1>
