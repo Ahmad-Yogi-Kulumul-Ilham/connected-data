@@ -33,6 +33,7 @@ import type { LocatedPlace } from '../lib/types'
 import { useSize } from '../lib/useSize'
 import '../styles/graph.css'
 import '../styles/map.css'
+import AppIcon from './AppIcon.vue'
 
 const MAX_ZOOM = 4000
 /** Batas perbesaran otomatis, supaya pulau di sekitarnya tetap dikenali kalau tempatnya cuma satu. */
@@ -140,9 +141,13 @@ const labels = computed(() =>
       </template>
     </svg>
     <div class="canvas-tools">
-      <button class="button" aria-label="Perbesar" @click="scaleBy(1.6)">+</button>
-      <button class="button" aria-label="Perkecil" @click="scaleBy(1 / 1.6)">−</button>
-      <button class="button" @click="fit">Paskan</button>
+      <button class="button icon-only" aria-label="Perbesar" title="Perbesar" @click="scaleBy(1.6)">
+        <AppIcon name="plus" />
+      </button>
+      <button class="button icon-only" aria-label="Perkecil" title="Perkecil" @click="scaleBy(1 / 1.6)">
+        <AppIcon name="minus" />
+      </button>
+      <button class="button" @click="fit"><AppIcon name="fit" />Paskan</button>
     </div>
     <p v-if="failed" class="canvas-note">Garis peta gagal dimuat, tapi letak titiknya tetap benar.</p>
   </div>
