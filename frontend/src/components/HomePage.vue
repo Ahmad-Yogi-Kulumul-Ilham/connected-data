@@ -7,6 +7,8 @@ import type { Upload } from '../lib/types'
 import { messageOf } from '../lib/useQuery'
 import '../styles/home.css'
 import '../styles/popover.css'
+import AppIcon from './AppIcon.vue'
+import NetworkArt from './NetworkArt.vue'
 
 const props = defineProps<{ opening: boolean; error: string | null }>()
 const emit = defineEmits<{ open: [id: number] }>()
@@ -103,79 +105,106 @@ onMounted(async () => {
 
 <template>
   <main class="home">
-    <div class="home-account"><slot name="account" /></div>
-    <div>
-      <h1>Connected Data</h1>
-      <p class="home-lead">Upload Excel atau CSV, lalu lihat produk, lokasi, dan data lain yang saling terhubung.</p>
-    </div>
-    <div class="dropzone" :class="{ over }" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
-      <input
-        ref="input"
-        type="file"
-        multiple
-        accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.txt"
-        class="visually-hidden"
-        tabindex="-1"
-        aria-label="Pilih file data"
-        @change="pick"
-      />
-      <button class="button primary" :disabled="busy" @click="input?.click()">
-        {{ busy ? 'Membuka data…' : 'Pilih file' }}
-      </button>
-      <p class="muted">atau tarik satu atau beberapa file .xlsx, .xls, atau .csv ke sini (maksimal 50 MB per file)</p>
-    </div>
-    <p v-if="message" class="home-error" role="alert">{{ message }}</p>
-    <p>
-      Belum punya file?
-      <button class="link" :disabled="busy" @click="send(api.uploadSample)">Coba data contoh</button>
-    </p>
-    <section v-if="uploads.length" class="uploads">
-      <div class="uploads-head">
-        <h2>{{ merging ? 'Pilih yang mau digabungkan' : 'File tersimpan' }}</h2>
-        <button v-if="!merging && sheetCount > 1" class="link" :disabled="busy" @click="startMerge([])">Gabungkan file</button>
-      </div>
-      <form v-if="merging" class="merge" @submit.prevent="merge">
-        <ul>
-          <li v-for="upload in uploads" :key="upload.id">
-            <label v-for="sheet in upload.sheets" :key="sheet.id" class="option">
-              <input type="checkbox" :checked="chosen.has(sheet.id)" @change="toggle(sheet.id)" />
-              <span class="truncate">
-                {{ upload.fileName }}<template v-if="upload.sheets.length > 1"> – {{ sheet.name }}</template>
-              </span>
-              <span class="count">{{ formatNumber(sheet.rowCount) }} baris</span>
-            </label>
-          </li>
-        </ul>
-        <p v-if="sheets.length < 2" class="muted small">Pilih minimal dua. Kolom dengan nama yang sama akan disatukan.</p>
-        <p v-else-if="uneven.length" class="small">
-          Tidak ada di semua file: <strong>{{ uneven.join(', ') }}</strong>. Barisnya dibiarkan kosong.
+    <header class="home-top">
+      <p class="brand"><img src="/favicon.svg" alt="" /><strong>Connected Data</strong></p>
+      <slot name="account" />
+    </header>
+    <div class="home-body">
+      <div>
+        <h1>Lihat apa yang saling terhubung di datamu</h1>
+        <p class="home-lead">Upload Excel atau CSV, lalu temukan produk, lokasi, dan data lain yang polanya mirip.</p>
+        <p class="home-sample">
+          Belum punya file?
+          <button class="link" :disabled="busy" @click="send(api.uploadSample)">Coba data contoh</button>
         </p>
-        <p v-else class="muted small">Semua kolomnya sama. Kolom “Asal file” ditambahkan otomatis.</p>
-        <div class="merge-actions">
-          <input v-model="mergeName" class="input" maxlength="100" aria-label="Nama hasil gabungan" />
-          <button class="button primary" :disabled="busy || sheets.length < 2 || !mergeName.trim()">
-            {{ busy ? 'Menggabungkan…' : `Gabungkan ${sheets.length || ''}` }}
+        <NetworkArt />
+      </div>
+      <div class="home-work">
+        <div
+          class="dropzone"
+          :class="{ over }"
+          @dragover.prevent="over = true"
+          @dragleave="over = false"
+          @drop.prevent="drop"
+        >
+          <input
+            ref="input"
+            type="file"
+            multiple
+            accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.txt"
+            class="visually-hidden"
+            tabindex="-1"
+            aria-label="Pilih file data"
+            @change="pick"
+          />
+          <AppIcon name="upload" />
+          <h2>Tarik file ke sini</h2>
+          <button class="button primary" :disabled="busy" @click="input?.click()">
+            {{ busy ? 'Membuka data…' : 'Pilih file' }}
           </button>
-          <button type="button" class="button" :disabled="busy" @click="merging = false">Batal</button>
+          <p class="muted small">Satu atau beberapa file .xlsx, .xls, atau .csv. Maksimal 50 MB per file.</p>
         </div>
-      </form>
-      <ul v-else>
-        <li v-for="upload in uploads" :key="upload.id">
-          <div>
-            <button class="link truncate" :disabled="busy" @click="emit('open', upload.sheets[0].id)">
-              {{ upload.fileName }}
+        <p v-if="message" class="home-error" role="alert">{{ message }}</p>
+        <section v-if="uploads.length" class="uploads">
+          <div class="uploads-head">
+            <h2>{{ merging ? 'Pilih yang mau digabungkan' : 'File tersimpan' }}</h2>
+            <button v-if="!merging && sheetCount > 1" class="link" :disabled="busy" @click="startMerge([])">
+              <AppIcon name="merge" />Gabungkan file
             </button>
-            <p class="muted small">
-              {{ formatNumber(rowsOf(upload)) }} baris
-              <template v-if="upload.sheets.length > 1"> · {{ upload.sheets.length }} sheet</template>
-              · {{ formatTime(upload.createdAt) }}
-            </p>
           </div>
-          <button class="button" :disabled="busy" :aria-label="`Hapus ${upload.fileName}`" @click="remove(upload)">
-            Hapus
-          </button>
-        </li>
-      </ul>
-    </section>
+          <form v-if="merging" class="merge" @submit.prevent="merge">
+            <ul>
+              <li v-for="upload in uploads" :key="upload.id">
+                <label v-for="sheet in upload.sheets" :key="sheet.id" class="option">
+                  <input type="checkbox" :checked="chosen.has(sheet.id)" @change="toggle(sheet.id)" />
+                  <span class="truncate">
+                    {{ upload.fileName }}<template v-if="upload.sheets.length > 1"> – {{ sheet.name }}</template>
+                  </span>
+                  <span class="count">{{ formatNumber(sheet.rowCount) }} baris</span>
+                </label>
+              </li>
+            </ul>
+            <p v-if="sheets.length < 2" class="muted small">
+              Pilih minimal dua. Kolom dengan nama yang sama akan disatukan.
+            </p>
+            <p v-else-if="uneven.length" class="small">
+              Tidak ada di semua file: <strong>{{ uneven.join(', ') }}</strong>. Barisnya dibiarkan kosong.
+            </p>
+            <p v-else class="muted small">Semua kolomnya sama. Kolom “Asal file” ditambahkan otomatis.</p>
+            <div class="merge-actions">
+              <input v-model="mergeName" class="input" maxlength="100" aria-label="Nama hasil gabungan" />
+              <button class="button primary" :disabled="busy || sheets.length < 2 || !mergeName.trim()">
+                {{ busy ? 'Menggabungkan…' : `Gabungkan ${sheets.length || ''}` }}
+              </button>
+              <button type="button" class="button" :disabled="busy" @click="merging = false">Batal</button>
+            </div>
+          </form>
+          <ul v-else>
+            <li v-for="upload in uploads" :key="upload.id">
+              <AppIcon name="file" />
+              <div>
+                <button class="link truncate" :disabled="busy" @click="emit('open', upload.sheets[0].id)">
+                  {{ upload.fileName }}
+                </button>
+                <p class="muted small">
+                  {{ formatNumber(rowsOf(upload)) }} baris
+                  <template v-if="upload.sheets.length > 1"> · {{ upload.sheets.length }} sheet</template>
+                  · {{ formatTime(upload.createdAt) }}
+                </p>
+              </div>
+              <button
+                class="button quiet icon-only"
+                title="Hapus"
+                :disabled="busy"
+                :aria-label="`Hapus ${upload.fileName}`"
+                @click="remove(upload)"
+              >
+                <AppIcon name="trash" />
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
   </main>
 </template>
