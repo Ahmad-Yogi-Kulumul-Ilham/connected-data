@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { describeFilters, filtersFit, sameFilters } from '../lib/filters'
 import { formatNumber } from '../lib/format'
 import type { Dataset, Filters, Segment } from '../lib/types'
+import AppIcon from './AppIcon.vue'
 import PopoverMenu from './PopoverMenu.vue'
 
 const props = defineProps<{ dataset: Dataset; segments: Segment[] }>()
@@ -92,7 +93,7 @@ function clear(close: () => void) {
       </button>
       <template v-if="editing?.id !== segment.id && (segment.active || !segment.usable)">
         <button class="chip-tool" :aria-label="`Ganti nama segmen ${segment.name}`" title="Ganti nama" @click="edit(segment)">
-          ✎
+          <AppIcon name="edit" />
         </button>
         <button
           class="chip-tool"
@@ -100,7 +101,7 @@ function clear(close: () => void) {
           title="Hapus"
           @click="emit('remove', segment.id)"
         >
-          ×
+          <AppIcon name="close" />
         </button>
       </template>
     </span>
