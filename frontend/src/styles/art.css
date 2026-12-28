@@ -1,0 +1,44 @@
+.art {
+  --art-back: var(--page);
+  --art-edge: var(--axis);
+  --art-1: var(--series-1);
+  --art-2: var(--seq-low);
+  --art-3: var(--seq-high);
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Di atas panel merek yang selalu gelap. */
+.login-side .art {
+  --art-back: var(--brand-deep);
+  --art-edge: #3f7a70;
+  --art-1: #3fae9b;
+  --art-2: #1f6a60;
+  --art-3: #c3f3e6;
+}
+
+.art-edge {
+  stroke: var(--art-edge);
+}
+
+.art-node {
+  stroke: var(--art-back);
+  stroke-width: 5;
+}
+
+.tone-1 {
+  fill: var(--art-1);
+}
+
+.tone-2 {
+  fill: var(--art-2);
+}
+
+.tone-3 {
+  fill: var(--art-3);
+}
+
+.tone-4 {
+  fill: var(--series-2);
+}
