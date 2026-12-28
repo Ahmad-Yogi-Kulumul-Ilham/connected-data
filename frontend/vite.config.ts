@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue()],
+  // Font kecil jangan ditanam sebagai data URL, karena diblokir Content-Security-Policy backend.
+  build: { assetsInlineLimit: 0 },
   server: {
     proxy: {
       '/api': {
