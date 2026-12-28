@@ -19,7 +19,10 @@
   --decrease: #dc3c3d;
   --seq-low: light-dark(#b6d5f8, #0f4a96);
   --seq-high: light-dark(#0e3d7e, #cce3fd);
-  font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', var(--font-body);
+  font: 14px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
   color: var(--ink);
   background: var(--page);
 }
@@ -39,6 +42,19 @@ p,
 ul {
   margin: 0;
   padding: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h3 {
+  font-weight: 650;
 }
 
 ul {
