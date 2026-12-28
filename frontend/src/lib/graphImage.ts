@@ -1,3 +1,8 @@
+import fontUrl from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url'
+
+/** Sama dengan nama font di `--font-body`. */
+const FONT = 'Plus Jakarta Sans Variable'
+
 export interface LegendItem {
   text: string
   /** Warna titik di depan teks. */
@@ -16,7 +21,7 @@ interface GraphImage {
 /** Gambar SVG tidak membawa stylesheet halaman, jadi gaya ini disalin ke tiap elemen. */
 const STYLES = [
   'fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'paint-order', 'text-anchor', 'font-family', 'font-size',
-  'font-weight',
+  'font-weight', 'word-spacing', 'stroke-linecap',
 ]
 const SHAPES = 'rect, line, circle, text'
 const PADDING = 16
@@ -30,13 +35,32 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 export const rampColor = (ratio: number) =>
   `color-mix(in oklab, var(--seq-high) ${Math.round(ratio * 100)}%, var(--seq-low))`
 
-function standalone(svg: SVGSVGElement, width: number, height: number): string {
+/** SVG yang dijadikan gambar tidak bisa memakai font halaman, jadi fontnya ikut ditanam. */
+async function fontFace(): Promise<string> {
+  try {
+    const response = await fetch(fontUrl)
+    if (!response.ok) return ''
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    const source = `url(data:font/woff2;base64,${btoa(binary)}) format('woff2')`
+    return `@font-face { font-family: '${FONT}'; font-weight: 200 800; src: ${source}; }`
+  } catch {
+    // Gambarnya tetap bisa dibuat dengan font bawaan perangkat.
+    return ''
+  }
+}
+
+function standalone(svg: SVGSVGElement, width: number, height: number, font: string): string {
   const copy = svg.cloneNode(true) as SVGSVGElement
   const originals = svg.querySelectorAll(SHAPES)
   copy.querySelectorAll<SVGElement>(SHAPES).forEach((element, i) => {
     const style = getComputedStyle(originals[i])
     for (const name of STYLES) element.style.setProperty(name, style.getPropertyValue(name))
   })
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+  style.textContent = font
+  copy.prepend(style)
   copy.setAttribute('width', String(width))
   copy.setAttribute('height', String(height))
   return new XMLSerializer().serializeToString(copy).replace(CONTROL, '')
@@ -88,7 +112,7 @@ export function wrap<T>(items: T[], widthOf: (item: T) => number, available: num
 export async function graphImage({ svg, title, subtitle, legend }: GraphImage): Promise<Blob> {
   const { width, height } = svg.getBoundingClientRect()
   const image = new Image()
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(standalone(svg, width, height))}`
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(standalone(svg, width, height, await fontFace()))}`
   await image.decode()
 
   const canvas = document.createElement('canvas')
