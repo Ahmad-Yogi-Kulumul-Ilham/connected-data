@@ -8,6 +8,7 @@ import { graphImage, rampColor, type LegendItem } from '../lib/graphImage'
 import type { Dataset, Filters, GraphNode, GraphRequest, Measure } from '../lib/types'
 import { messageOf, useQuery } from '../lib/useQuery'
 import '../styles/graph.css'
+import AppIcon from './AppIcon.vue'
 import DetailPanel from './DetailPanel.vue'
 import GraphCanvas from './GraphCanvas.vue'
 import NodeList from './NodeList.vue'
@@ -106,55 +107,61 @@ const toggle = (name: string) => void (excluded.delete(name) || excluded.add(nam
 
 <template>
   <div class="graph-view">
-    <div class="graph-controls">
-      <div class="tabs" role="group" aria-label="Jenis graf">
-        <button :aria-pressed="mode === 'similar'" @click="mode = 'similar'">Kemiripan</button>
-        <button :aria-pressed="mode === 'related'" @click="mode = 'related'">Hubungan</button>
-      </div>
-      <template v-if="mode === 'similar'">
-        <label class="field">
-          Titik = tiap
-          <select class="select" :value="dimension" @change="chosen = ($event.target as HTMLSelectElement).value">
-            <option v-for="name in dims" :key="name">{{ name }}</option>
-          </select>
-        </label>
-        <PopoverMenu>
-          <template #label>Mirip dari: {{ basis.join(', ') || 'belum dipilih' }}</template>
-          <div class="options">
-            <label v-for="name in candidates" :key="name" class="option">
-              <input type="checkbox" :checked="!excluded.has(name)" @change="toggle(name)" />
-              <span class="truncate">{{ name === dataset.date ? `${name} (per bulan)` : name }}</span>
-            </label>
-          </div>
-        </PopoverMenu>
-      </template>
-      <template v-else>
-        <label v-for="(name, slot) in slotColumns" :key="slot" class="field">
-          <span class="dot" :style="{ background: SERIES[slot] }" />
-          <span class="visually-hidden">Kolom {{ slot + 1 }}</span>
-          <select
-            class="select"
-            :value="name"
-            @change="slots = slotColumns.with(slot, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">Tidak dipakai</option>
-            <option v-for="d in dims.filter((d) => d === name || !slotColumns.includes(d))" :key="d">{{ d }}</option>
-          </select>
-        </label>
-      </template>
-      <label class="field">
-        Titik maks.
-        <select v-model.number="limit" class="select">
-          <option v-for="n in [20, 40, 80, 120]" :key="n">{{ n }}</option>
-        </select>
-      </label>
-      <span class="spacer" />
-      <button class="button" :disabled="loading || !graph?.nodes.length" @click="download">Unduh PNG</button>
-    </div>
     <p v-if="error ?? failure" class="graph-error" role="alert">{{ error ?? failure }}</p>
-    <div v-if="graph" class="graph-body">
-      <NodeList v-model:selected="current" :graph="graph" :color-of="colorOf" @hover="hovered = $event" />
-      <div class="graph-stage" :class="{ refreshing: loading }">
+    <div class="graph-body">
+      <div class="graph-side">
+        <div class="graph-settings">
+          <div class="tabs" role="group" aria-label="Jenis graf">
+            <button :aria-pressed="mode === 'similar'" @click="mode = 'similar'">Kemiripan</button>
+            <button :aria-pressed="mode === 'related'" @click="mode = 'related'">Hubungan</button>
+          </div>
+          <template v-if="mode === 'similar'">
+            <label class="field">
+              Titik = tiap
+              <select class="select" :value="dimension" @change="chosen = ($event.target as HTMLSelectElement).value">
+                <option v-for="name in dims" :key="name">{{ name }}</option>
+              </select>
+            </label>
+            <PopoverMenu>
+              <template #label>Mirip dari: {{ basis.join(', ') || 'belum dipilih' }}</template>
+              <div class="options">
+                <label v-for="name in candidates" :key="name" class="option">
+                  <input type="checkbox" :checked="!excluded.has(name)" @change="toggle(name)" />
+                  <span class="truncate">{{ name === dataset.date ? `${name} (per bulan)` : name }}</span>
+                </label>
+              </div>
+            </PopoverMenu>
+          </template>
+          <template v-else>
+            <label v-for="(name, slot) in slotColumns" :key="slot" class="field">
+              <span class="dot" :style="{ background: SERIES[slot] }" />
+              <span class="visually-hidden">Kolom {{ slot + 1 }}</span>
+              <select
+                class="select"
+                :value="name"
+                @change="slots = slotColumns.with(slot, ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="">Tidak dipakai</option>
+                <option v-for="d in dims.filter((d) => d === name || !slotColumns.includes(d))" :key="d">{{ d }}</option>
+              </select>
+            </label>
+          </template>
+          <label class="field">
+            Titik maks.
+            <select v-model.number="limit" class="select">
+              <option v-for="n in [20, 40, 80, 120]" :key="n">{{ n }}</option>
+            </select>
+          </label>
+        </div>
+        <NodeList
+          v-if="graph"
+          v-model:selected="current"
+          :graph="graph"
+          :color-of="colorOf"
+          @hover="hovered = $event"
+        />
+      </div>
+      <div v-if="graph" class="graph-stage" :class="{ refreshing: loading }">
         <GraphCanvas
           ref="canvas"
           v-model:selected="current"
@@ -162,7 +169,13 @@ const toggle = (name: string) => void (excluded.delete(name) || excluded.add(nam
           :graph="graph"
           :color-of="colorOf"
           :measure-label="measureLabel"
-        />
+        >
+          <template #tools>
+            <button class="button" :disabled="loading || !graph.nodes.length" @click="download">
+              <AppIcon name="download" />Unduh PNG
+            </button>
+          </template>
+        </GraphCanvas>
         <div class="legend small">
           <span v-for="item in legend" :key="item.text" class="legend-item">
             <span v-if="item.dot" class="dot" :style="{ background: item.dot }" />
@@ -183,6 +196,7 @@ const toggle = (name: string) => void (excluded.delete(name) || excluded.add(nam
         </p>
       </div>
       <DetailPanel
+        v-if="graph"
         v-model:selected="current"
         :dataset="dataset"
         :filters="filters"

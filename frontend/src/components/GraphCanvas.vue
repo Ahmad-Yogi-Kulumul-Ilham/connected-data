@@ -8,6 +8,7 @@ import { shorten } from '../lib/labels'
 import { layout, type Placed, type Point } from '../lib/layout'
 import type { Graph, GraphNode } from '../lib/types'
 import { useSize } from '../lib/useSize'
+import AppIcon from './AppIcon.vue'
 
 const LABELLED = 30
 const LABELLED_NARROW = 12
@@ -176,9 +177,14 @@ function click(id: string) {
       </g>
     </svg>
     <div class="canvas-tools">
-      <button class="button" aria-label="Perbesar" @click="scaleBy(1.3)">+</button>
-      <button class="button" aria-label="Perkecil" @click="scaleBy(1 / 1.3)">−</button>
-      <button class="button" @click="fit">Paskan</button>
+      <button class="button icon-only" aria-label="Perbesar" title="Perbesar" @click="scaleBy(1.3)">
+        <AppIcon name="plus" />
+      </button>
+      <button class="button icon-only" aria-label="Perkecil" title="Perkecil" @click="scaleBy(1 / 1.3)">
+        <AppIcon name="minus" />
+      </button>
+      <button class="button" @click="fit"><AppIcon name="fit" />Paskan</button>
+      <slot name="tools" />
     </div>
   </div>
 </template>
