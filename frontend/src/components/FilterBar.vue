@@ -7,7 +7,7 @@ import DateFilter from './DateFilter.vue'
 import NumberFilter from './NumberFilter.vue'
 import PopoverMenu from './PopoverMenu.vue'
 
-const VISIBLE = 7
+const VISIBLE = 6
 
 const props = defineProps<{ dataset: Dataset }>()
 const filters = defineModel<Filters>({ required: true })
@@ -52,7 +52,7 @@ const set = (column: Column, filter: Filter | null) => (filters.value = withFilt
       </template>
     </PopoverMenu>
     <button v-if="hidden > 0" class="link" @click="expanded = true">+{{ hidden }} kolom lain</button>
-    <button v-if="Object.keys(filters).length" class="link" @click="filters = {}">Hapus semua filter</button>
+    <button v-if="Object.keys(filters).length" class="link" @click="filters = {}">Hapus filter</button>
     <div class="bar-end"><slot /></div>
   </div>
 </template>
