@@ -7,6 +7,7 @@ import type { Column, ColumnType, Dataset, Filters, Measure, Segment } from '../
 import { messageOf } from '../lib/useQuery'
 import '../styles/table.css'
 import '../styles/workspace.css'
+import AppIcon from './AppIcon.vue'
 import ColumnSettings from './ColumnSettings.vue'
 import CompareView from './CompareView.vue'
 import FilterBar from './FilterBar.vue'
@@ -17,11 +18,11 @@ import SegmentBar from './SegmentBar.vue'
 import TableView from './TableView.vue'
 
 const VIEWS = [
-  ['graph', 'Graf', 'Graf'],
-  ['map', 'Peta', 'Peta'],
-  ['compare', 'Segmen', 'Bandingkan segmen'],
-  ['period', 'Periode', 'Bandingkan periode'],
-  ['table', 'Tabel', 'Tabel'],
+  ['graph', 'Graf', 'Graf', 'graph'],
+  ['map', 'Peta', 'Peta', 'map'],
+  ['compare', 'Segmen', 'Bandingkan segmen', 'segments'],
+  ['period', 'Periode', 'Bandingkan periode', 'period'],
+  ['table', 'Tabel', 'Tabel', 'table'],
 ] as const
 /** Ukuran awal: nilai uang dulu, baru jumlah barang. */
 const MEASURE_NAMES = [/penjualan|sales|omzet|omset|revenue|pendapatan/i, /total|amount|nilai/i, /jumlah|qty|quantity/i]
@@ -121,7 +122,12 @@ function openSegment(segment: Segment) {
   <div class="workspace">
     <header class="topbar">
       <h1 class="brand"><img src="/favicon.svg" alt="" />Connected Data</h1>
-      <span class="muted truncate file-name" :title="dataset.fileName">{{ dataset.fileName }}</span>
+      <div class="file">
+        <button class="button quiet icon-only" title="Ganti file" aria-label="Ganti file" @click="emit('close')">
+          <AppIcon name="back" />
+        </button>
+        <span class="truncate file-name" :title="dataset.fileName">{{ dataset.fileName }}</span>
+      </div>
       <label v-if="dataset.sheets.length > 1" class="field">
         Sheet
         <select
@@ -132,11 +138,26 @@ function openSegment(segment: Segment) {
           <option v-for="sheet in dataset.sheets" :key="sheet.id" :value="sheet.id">{{ sheet.name }}</option>
         </select>
       </label>
-      <button class="button" @click="emit('close')">Ganti file</button>
-      <button class="button" @click="settings = true">
+      <button class="button quiet" @click="settings = true">
+        <AppIcon name="columns" />
         Tipe kolom<span v-if="invalid" class="invalid">({{ formatNumber(invalid) }} sel tidak terbaca)</span>
       </button>
       <span class="spacer" />
+      <div class="tabs" role="group" aria-label="Tampilan">
+        <button
+          v-for="[id, label, title, icon] in VIEWS"
+          :key="id"
+          :title="title"
+          :aria-label="title"
+          :aria-pressed="view === id"
+          @click="view = id"
+        >
+          <AppIcon :name="icon" />{{ label }}
+        </button>
+      </div>
+      <slot name="account" />
+    </header>
+    <FilterBar v-model="filters" :dataset="dataset">
       <label class="field">
         Ukuran
         <select
@@ -152,21 +173,7 @@ function openSegment(segment: Segment) {
         <option value="sum">Total</option>
         <option value="avg">Rata-rata</option>
       </select>
-      <div class="tabs" role="group" aria-label="Tampilan">
-        <button
-          v-for="[id, label, title] in VIEWS"
-          :key="id"
-          :title="title"
-          :aria-label="title"
-          :aria-pressed="view === id"
-          @click="view = id"
-        >
-          {{ label }}
-        </button>
-      </div>
-      <slot name="account" />
-    </header>
-    <FilterBar v-model="filters" :dataset="dataset" />
+    </FilterBar>
     <SegmentBar
       v-model="filters"
       :dataset="dataset"

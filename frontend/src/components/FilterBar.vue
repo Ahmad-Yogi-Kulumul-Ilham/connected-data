@@ -53,5 +53,6 @@ const set = (column: Column, filter: Filter | null) => (filters.value = withFilt
     </PopoverMenu>
     <button v-if="hidden > 0" class="link" @click="expanded = true">+{{ hidden }} kolom lain</button>
     <button v-if="Object.keys(filters).length" class="link" @click="filters = {}">Hapus semua filter</button>
+    <div class="bar-end"><slot /></div>
   </div>
 </template>
